@@ -50,6 +50,7 @@
   "anim.converter_failed": "không tải được bộ chuyển đổi: {err}",
   "anim.tap_hint": "Chạm vào một trạng thái để đổi khuôn mặt",
   "anim.now_on_car": "đang trên xe",
+  "anim.face_before": "mặt trước khi sửa",
   "anim.choose_gif": "Chọn GIF",
   "anim.built_in": "ảnh có sẵn",
   "anim.name_frames_kb": "{name} · {frames} khung hình · {kb} KB",

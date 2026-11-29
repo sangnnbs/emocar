@@ -28,7 +28,7 @@ let car = null;            // last /status
 let gen = 0;               // Page: bumped when the Page switches cars; drops old answers
 let wasmReady = false;
 const players = [];        // one per state card
-const shownBytes = [];     // per slot: the size the card is showing, to spot changes
+const shownKey = [];       // per slot: size + rev of what the card shows, to spot changes
 const slotAnims = [];      // per slot: the decoded animation the card plays
 const slotRaw = [];        // per slot: its .qgif bytes, the editor's source until a file is picked
 
@@ -183,10 +183,11 @@ function onStatus(st) {
       ? tr('anim.frames_kb', { frames: sl.frames, kb: (sl.bytes / 1024).toFixed(1) })
       : tr('anim.built_in');
     $('card' + i).classList.toggle('live', String(car.state).toUpperCase() === STATES[i].name);
-    const size = sl.file ? sl.bytes : 0;
-    if (wasmReady && shownBytes[i] !== size) loadSlot(i);   // changed elsewhere (USB, another tab)
+    if (wasmReady && shownKey[i] !== slotKey(sl)) loadSlot(i);   // changed elsewhere (USB, another tab)
   });
 }
+
+function slotKey(sl) { return `${sl.file ? sl.bytes : 0}:${sl.rev}`; }
 
 // Starter page: every 5 s. Page: only right after a Send; page.js polls the rest.
 async function poll() {
@@ -211,7 +212,7 @@ let shownHost = null;
 function forget() {
   gen++;
   shownHost = null; car = null;
-  shownBytes.length = slotAnims.length = slotRaw.length = slotLoads.length = 0;
+  shownKey.length = slotAnims.length = slotRaw.length = slotLoads.length = 0;
   players.forEach(p => p.set(null));
   $('tune').classList.remove('open');
   $('app').hidden = true;
@@ -230,7 +231,7 @@ function loadSlot(i) {
   if (slotLoads[i]) return slotLoads[i];
   const g = gen;
   const sl = car && car.slots[i];
-  shownBytes[i] = sl && sl.file ? sl.bytes : 0;
+  shownKey[i] = sl ? slotKey(sl) : '';
   slotLoads[i] = (async () => {
     try {
       const r = await carFetch(`/anim/${i}`, { signal: slow() });
@@ -244,7 +245,7 @@ function loadSlot(i) {
       players[i].set(a);
     } catch (e) {
       if (g !== gen) return;
-      shownBytes[i] = undefined;
+      shownKey[i] = undefined;
       $('tag' + i).textContent = tr('anim.failed') + ': ' + e.message;
     } finally { if (g === gen) slotLoads[i] = null; }
   })();
@@ -257,6 +258,7 @@ let sel = 0;               // state being edited
 // Never stored anywhere; gone with the page.
 let src = null;
 let srcName = '';
+let srcIsFace = false;     // the source is the face the car had when the editor opened
 let srcIsGif = false;      // threshold + dither only mean something for a GIF
 let dirty = false;         // Send only once something changed
 let out = null;            // the .qgif the preview shows = what Send sends
@@ -280,7 +282,7 @@ function resetKnobs() {
 }
 
 function setSource(bytes, name, isGif) {
-  src = bytes; srcName = name; srcIsGif = isGif;
+  src = bytes; srcName = name; srcIsGif = isGif; srcIsFace = false;
   resetKnobs();
   showKnobs();
 }
@@ -293,6 +295,7 @@ function openTune(i) {
   setMsg('');
   out = null; dirty = false; $('apply').disabled = true;
   setSource(slotRaw[i] || null, tr('anim.now_on_car'), false);
+  srcIsFace = true;
   tplayer.set(slotAnims[i] || null);
   $('tinfo').textContent = slotAnims[i]
     ? tr('anim.name_frames_kb',
@@ -405,10 +408,18 @@ function wireTune() {
       const j = await r.json();
       setMsg(tr('anim.sent',
                 { frames: j.frames, kb: (j.bytes / 1024).toFixed(1) }), 'ok');
+      dirty = false;
+      if (srcIsFace) {
+        srcName = tr('anim.face_before');
+        $('tinfo').textContent = tr('anim.name_frames_kb',
+          { name: srcName, frames: j.frames, kb: (j.bytes / 1024).toFixed(1) });
+      }
       await poll();
-      loadSlot(sel);       // same size as before would not show as a change in /status
-    } catch (e) { setMsg(e.message || tr('anim.failed'), 'bad'); }
-    $('apply').disabled = false;
+      loadSlot(sel);       // firmware without rev
+    } catch (e) {
+      setMsg(e.message || tr('anim.failed'), 'bad');
+      $('apply').disabled = false;
+    }
   };
 }
 
