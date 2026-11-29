@@ -351,8 +351,8 @@ the router gives the same result without either problem.
 
 ### Firmware this needs
 
-1. CORS headers on `/status`, `/anim`, `/cfg`, `/telem`, and an answer to `OPTIONS`.
-2. `MDNS.begin` — today `net.cpp` only sets the hostname, so `emocar-5674.local` doesn't resolve.
+1. CORS headers on every reply, and a 204 to `OPTIONS` — built (E1, 2026-11-29).
+2. `MDNS.begin` — built (E1); `emocar-5674.local` resolves from the PC.
 3. `/cfg` and `/telem` routes — the WiFi twins of the USB `CFG` and `TELEM` commands.
 4. The `#car=<ip>` link on the setup page's Done screen.
 

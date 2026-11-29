@@ -5,6 +5,7 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include <DNSServer.h>
+#include <ESPmDNS.h>
 #include <Preferences.h>
 #include <LittleFS.h>
 #include <uri/UriBraces.h>
@@ -171,6 +172,7 @@ static void animPost() {
 }
 
 static void handleOther() {
+  if (server.method() == HTTP_OPTIONS) { server.send(204); return; }
   if (mode != SETUP) { server.send(404, "text/plain", "Not found"); return; }
   server.sendHeader("Location", String("http://") + WiFi.softAPIP().toString() + "/", true);
   server.send(302, "text/plain", "");
@@ -227,6 +229,7 @@ void netBegin() {
   } else {
     startSetup();
   }
+  MDNS.begin(host);
 
   server.on("/", HTTP_GET, [] { server.send_P(200, "text/html", mode == SETUP ? SETUP_HTML : APP_HTML); });
   server.on("/scan", HTTP_GET, setupOnly(handleScan));
@@ -238,6 +241,7 @@ void netBegin() {
   const char *headers[] = {"Content-Type"};
   server.collectHeaders(headers, 1);
   server.onNotFound(handleOther);
+  server.enableCORS();
   server.begin();
 }
 
