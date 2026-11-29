@@ -203,7 +203,7 @@ Not yet tested: the Pages-loaded app on the A50, a GIF upload through it.
    reads `/status` after the LNA prompt; `emocar-xxxx.local` resolves from the PC
 2. [x] The Page at the site root: connect box (`#car=`, typed, remembered), status dot,
    the error cases from DESIGN.md → connected to the car from the PC and the A50
-3. [ ] State cards + editor in the Page over WiFi (B4's app, cross-origin) → change a state's GIF
+3. [x] State cards + editor in the Page over WiFi (B4's app, cross-origin) → change a state's GIF
 4. [ ] `/cfg` + `/telem` routes → `/configs` and `/dashboard` in the Page over WiFi
 5. [ ] `#car=<ip>` link on the setup page's Done screen → setup → Page with no typing
 6. [ ] USB link: Web Serial with the Go server's commands → cards, `/configs`, `/dashboard`
