@@ -76,7 +76,7 @@ The touch transitions come with feature D.
 | Route | Status | Does |
 |---|---|---|
 | `GET /` | built | starter page: loads `app/<FW_VERSION>/` from Pages (any browser, same origin) |
-| `GET /status` | built | fw version, API version, display w/h/format, state, slots `[{frames, bytes}]` |
+| `GET /status` | built | fw version, API version, display w/h/format, state, slots `[{frames, bytes, rev}]` (`rev` changes on every upload) |
 | `GET /anim/<n>` | built | raw `.qgif` of slot n (the built-in GIF if the slot has no file) |
 | `POST /anim/<n>` | built | raw body streamed to `/anim.tmp` → check → rename → plays |
 | CORS + `OPTIONS` | built | `Access-Control-Allow-Origin` on every API route, preflight for POST |

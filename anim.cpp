@@ -2,6 +2,7 @@
 // at a time, so animation size is bounded by flash, not RAM.
 #include <Arduino.h>
 #include <LittleFS.h>
+#include <esp_random.h>
 #include "config.h"
 #include "display.h"
 #include "anim.h"
@@ -123,8 +124,13 @@ static uint16_t frameDelay(uint16_t i) {
   return ms < ANIM_MIN_FRAME_MS ? ANIM_MIN_FRAME_MS : ms;
 }
 
+// Random start: a reboot changes it too.
+static uint32_t slotRev[ANIM_COUNT];
+
 void animBegin() {
   displayBegin();
+  uint32_t base = esp_random();
+  for (int i = 0; i < ANIM_COUNT; i++) slotRev[i] = base;
   for (int i = 0; i < ANIM_COUNT; i++) {
     pmValid[i] = qgifParsePm(ANIM[i], pmInfo[i]);
     probeSlot(i);
@@ -156,6 +162,7 @@ void animTick() {
 
 void animReload(int slot) {
   if (!validSlot(slot)) return;
+  slotRev[slot]++;
   bool replaying = (slot == cur);
   if (replaying) { cur = -1; closeCurFile(); }   // release the old file before probing
   probeSlot(slot);
@@ -167,6 +174,8 @@ bool animSlotInfo(int slot, uint16_t &frames, uint32_t &bytes) {
   frames = fsInfo[slot].frames; bytes = fsBytes[slot];
   return true;
 }
+
+uint32_t animSlotRev(int slot) { return validSlot(slot) ? slotRev[slot] : 0; }
 
 bool animUploadLenOk(uint32_t len) {
   return len >= QGIF_HDR_MAX + 2 + DISP_FRAME_BYTES && len <= ANIM_MAX_BYTES;
