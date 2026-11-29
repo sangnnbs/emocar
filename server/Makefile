@@ -70,7 +70,8 @@ web: wasm
 	{ printf 'const I18N = { en: '; cat web/i18n/eng.json; printf ', vi: '; \
 	  cat web/i18n/vie.json; printf ' };\n'; cat web/i18n.js; } > $(WASM_OUT)/i18n.js
 
-# One folder with everything the starter page loads — what CI deploys to app/<tag>/.
+# One folder with everything the starter page loads — what CI deploys to app/<tag>/,
+# and, with index.html + page.js added, the Page at the site root.
 app:
 	@test -n "$(OUT)" || { echo "usage: make app OUT=dir"; exit 1; }
 	$(MAKE) web WASM_OUT=$(abspath $(OUT))

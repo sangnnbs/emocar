@@ -8,7 +8,7 @@ up, given new GIFs, tuned and updated from a browser.
 - **Direction change 2026-11-08:** the full app — state cards, GIF editor, `/configs`,
   `/dashboard` — lives at `https://sangnnbs.github.io/emocar/`, connects to the car by
   **USB (Web Serial) or WiFi**, and is **Chrome only**. How the WiFi link works, and why it
-  can work from github.io, is in [DESIGN.md — The Page — WiFi link](DESIGN.md#the-page--wifi-link-planned-2026-11-08-not-built).
+  can work from github.io, is in [DESIGN.md — The Page — WiFi link](DESIGN.md#the-page--wifi-link-planned-2026-11-08-connect--cards-built-in-e2e3-2026-11-29).
 
 Earlier plans (state machine v2, the GIF upload tool options) are done or dropped. They
 live in git history (`26690b1:PLANS.md`).
@@ -86,7 +86,8 @@ The touch transitions come with feature D.
 
 ### The Page
 
-- **Site root** `sangnnbs.github.io/emocar/` — `web/index.html` + `page.js`: the connect box (E2).
+- **Site root** `sangnnbs.github.io/emocar/` — `web/index.html` + `page.js`: the connect box (E2);
+  `app.js` under it draws the state cards + editor through `page.js`'s `carFetch` (E3).
 - **Two links, one app:** WiFi calls the car API with `fetch(…, {targetAddressSpace:
   'local'})` (one Local Network Access prompt per browser); USB sends the same commands
   the Go server sends, over Web Serial. Cards, editor, `/configs`, `/dashboard` sit on top
