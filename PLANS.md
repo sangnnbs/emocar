@@ -86,7 +86,7 @@ The touch transitions come with feature D.
 
 ### The Page
 
-- **Site root** `sangnnbs.github.io/emocar/` — a coming-soon page today (`web/index.html`).
+- **Site root** `sangnnbs.github.io/emocar/` — `web/index.html` + `page.js`: the connect box (E2).
 - **Two links, one app:** WiFi calls the car API with `fetch(…, {targetAddressSpace:
   'local'})` (one Local Network Access prompt per browser); USB sends the same commands
   the Go server sends, over Web Serial. Cards, editor, `/configs`, `/dashboard` sit on top
@@ -200,7 +200,7 @@ Not yet tested: the Pages-loaded app on the A50, a GIF upload through it.
 
 1. [x] Car: CORS headers + `OPTIONS` + `MDNS.begin` → from a test page on github.io, Chrome
    reads `/status` after the LNA prompt; `emocar-xxxx.local` resolves from the PC
-2. [ ] The Page at the site root: connect box (`#car=`, typed, remembered), status dot,
+2. [x] The Page at the site root: connect box (`#car=`, typed, remembered), status dot,
    the error cases from DESIGN.md → connected to the car from the PC and the A50
 3. [ ] State cards + editor in the Page over WiFi (B4's app, cross-origin) → change a state's GIF
 4. [ ] `/cfg` + `/telem` routes → `/configs` and `/dashboard` in the Page over WiFi
