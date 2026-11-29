@@ -64,9 +64,11 @@ wasm:
 	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" $(WASM_OUT)/
 	@ls -l $(WASM_OUT)/qgif.wasm $(WASM_OUT)/wasm_exec.js
 
-# The app shares the EN | VI strings with the server pages.
+# The app shares the EN | VI strings with the server pages: i18n.js = the strings, then
+# the code that reads them, the same file the Go server serves at /i18n.js.
 web: wasm
-	cp web/i18n.js $(WASM_OUT)/
+	{ printf 'const I18N = { en: '; cat web/i18n/eng.json; printf ', vi: '; \
+	  cat web/i18n/vie.json; printf ' };\n'; cat web/i18n.js; } > $(WASM_OUT)/i18n.js
 
 # One folder with everything the starter page loads — what CI deploys to app/<tag>/.
 app:
