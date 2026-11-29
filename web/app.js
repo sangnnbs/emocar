@@ -96,45 +96,45 @@ function buildPage() {
   document.body.innerHTML = `
 <main>
   <header><h1>emocar</h1><span id="lang"></span></header>
-  <div id="carline"><span id="dot"></span><span id="cartext">looking for the car…</span></div>
-  <div class="hint" id="wasmline">loading the converter…</div>
+  <div id="carline"><span id="dot"></span><span id="cartext" data-i18n="anim.looking"></span></div>
+  <div class="hint" id="wasmline" data-i18n="anim.loading_converter"></div>
 
-  <h2>On the car</h2>
+  <h2 data-i18n="anim.on_car"></h2>
   <div class="states" id="states"></div>
-  <p class="hint">Tap a state to change its face</p>
+  <p class="hint" data-i18n="anim.tap_hint"></p>
 </main>
 
 <div id="tune">
   <div id="tunebox">
     <div class="row"><b id="tname"></b>
-      <label id="pick">Choose GIF<input type="file" id="file" hidden></label></div>
+      <label id="pick"><span data-i18n="anim.choose_gif"></span><input type="file" id="file" hidden></label></div>
     <div id="tinfo"></div>
     <div class="oled"><canvas id="tcv"></canvas></div>
     <div id="knobs">
-      <div class="row mono gifonly"><label>threshold</label>
+      <div class="row mono gifonly"><label data-i18n="anim.threshold"></label>
         <input type="range" id="kthr" min="1" max="254" value="128"><span id="kthrv">128</span></div>
-      <div class="row"><span class="mono"><label>invert</label><input type="checkbox" id="kinv"></span>
+      <div class="row"><span class="mono"><label data-i18n="anim.invert"></label><input type="checkbox" id="kinv"></span>
         <span class="mono gifonly"><label class="tight">dither</label>
         <select id="kdither">
-          <option value="none">none</option><option value="bayer">bayer</option>
+          <option value="none" data-i18n="anim.none"></option><option value="bayer">bayer</option>
           <option value="floyd">floyd</option>
         </select></span>
-        <label class="tight">scale</label>
+        <label class="tight" data-i18n="anim.scale"></label>
         <select id="kscale">
-          <option value="fit">fit</option><option value="fit_width">fit_width</option>
-          <option value="fit_height">fit_height</option><option value="stretch">stretch</option>
+          <option value="fit" data-i18n="anim.fit"></option><option value="fit_width" data-i18n="anim.fit_width"></option>
+          <option value="fit_height" data-i18n="anim.fit_height"></option><option value="stretch" data-i18n="anim.stretch"></option>
         </select></div>
-      <div class="row"><label>zoom</label>
+      <div class="row"><label data-i18n="anim.zoom"></label>
         <input type="range" id="kzoom" min="50" max="400" step="5" value="100"><span id="kzoomv">100%</span></div>
-      <div class="row"><label>pan</label>
+      <div class="row"><label data-i18n="anim.pan"></label>
         <span class="axis">x</span> <input type="number" id="kpanx" value="0" step="1">
         <span class="axis">y</span> <input type="number" id="kpany" value="0" step="1">
-        <button id="kreset" type="button">reset</button></div>
-      <div class="row hint">drag the preview to pan (or type x/y: + is right/down) · scroll to zoom · double-click resets</div>
+        <button id="kreset" type="button" data-i18n="anim.reset"></button></div>
+      <div class="row hint" data-i18n="anim.pan_hint"></div>
     </div>
     <div class="row">
-      <button class="primary" id="apply" disabled>Send to car</button>
-      <button id="close">Close</button>
+      <button class="primary" id="apply" disabled data-i18n="anim.send"></button>
+      <button id="close" data-i18n="anim.close"></button>
       <span id="msg"></span>
     </div>
   </div>
@@ -166,20 +166,20 @@ async function poll() {
       $('kpany').min = -2 * car.h; $('kpany').max = 2 * car.h;
     }
     $('dot').classList.add('on');
-    $('cartext').textContent = tr('{host} — fw {fw}, state {state}',
+    $('cartext').textContent = tr('anim.car_line',
                                   { host: location.hostname, fw: car.fw, state: car.state });
     car.slots.forEach((sl, i) => {
       if (!$('tag' + i)) return;
       $('tag' + i).textContent = sl.file
-        ? tr('{frames} frames · {kb} KB', { frames: sl.frames, kb: (sl.bytes / 1024).toFixed(1) })
-        : tr('built-in');
+        ? tr('anim.frames_kb', { frames: sl.frames, kb: (sl.bytes / 1024).toFixed(1) })
+        : tr('anim.built_in');
       $('card' + i).classList.toggle('live', String(car.state).toUpperCase() === STATES[i].name);
       const size = sl.file ? sl.bytes : 0;
       if (wasmReady && shownBytes[i] !== size) loadSlot(i);   // changed elsewhere (USB, another tab)
     });
   } catch {
     $('dot').classList.remove('on');
-    $('cartext').textContent = tr('car not answering — is it on this WiFi?');
+    $('cartext').textContent = tr('anim.car_not_answering');
   }
 }
 
@@ -200,7 +200,7 @@ function loadSlot(i) {
       players[i].set(a);
     } catch (e) {
       shownBytes[i] = undefined;
-      $('tag' + i).textContent = tr('failed') + ': ' + e.message;
+      $('tag' + i).textContent = tr('anim.failed') + ': ' + e.message;
     } finally { slotLoads[i] = null; }
   })();
   return slotLoads[i];
@@ -247,10 +247,10 @@ function openTune(i) {
   $('tname').textContent = `${STATES[i].emoji} ${STATES[i].name}`;
   setMsg('');
   out = null; dirty = false; $('apply').disabled = true;
-  setSource(slotRaw[i] || null, tr('now on the car'), false);
+  setSource(slotRaw[i] || null, tr('anim.now_on_car'), false);
   tplayer.set(slotAnims[i] || null);
   $('tinfo').textContent = slotAnims[i]
-    ? tr('{name} · {frames} frames · {kb} KB',
+    ? tr('anim.name_frames_kb',
          { name: srcName, frames: slotAnims[i].frames.length, kb: (slotRaw[i].length / 1024).toFixed(1) })
     : '';
   $('tune').classList.add('open');
@@ -269,7 +269,7 @@ function convertNow() {
   out = r.qgif;
   const a = qgifDecode(out);
   tplayer.set(a);
-  $('tinfo').textContent = tr('{name} · {frames} frames · {kb} KB',
+  $('tinfo').textContent = tr('anim.name_frames_kb',
     { name: srcName, frames: r.frames, kb: (out.length / 1024).toFixed(1) });
   $('apply').disabled = !dirty;
   console.log(`qgif convert ${Math.round(performance.now() - t0)} ms`);
@@ -329,13 +329,13 @@ function wireTune() {
     const f = $('file').files[0];
     $('file').value = '';
     if (!f) return;
-    if (!wasmReady) { setMsg(tr('loading the converter…'), 'bad'); return; }
+    if (!wasmReady) { setMsg(tr('anim.loading_converter'), 'bad'); return; }
     const bytes = new Uint8Array(await f.arrayBuffer());
     const isGif = String.fromCharCode(...bytes.subarray(0, 4)) === 'GIF8';
     setMsg('');
     // A .qgif (v2, or the legacy headerless v1) is laid out again like the car's face.
     if (!isGif && qgifDecode(bytes).error) {
-      setMsg(tr('{name} is not a GIF or .qgif', { name: f.name }), 'bad');
+      setMsg(tr('anim.not_gif', { name: f.name }), 'bad');
       return;
     }
     setSource(bytes, f.name, isGif);
@@ -350,18 +350,18 @@ function wireTune() {
   $('apply').onclick = async () => {
     if (!out) return;
     $('apply').disabled = true;
-    setMsg(tr('sending…'));
+    setMsg(tr('anim.sending'));
     try {
       const r = await fetch(`/anim/${sel}`, {
         method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: out,
       });
       if (!r.ok) throw new Error(await r.text());
       const j = await r.json();
-      setMsg(tr('on the car — {frames} frames, {kb} KB',
+      setMsg(tr('anim.sent',
                 { frames: j.frames, kb: (j.bytes / 1024).toFixed(1) }), 'ok');
       await poll();
       loadSlot(sel);       // same size as before would not show as a change in /status
-    } catch (e) { setMsg(e.message || tr('failed'), 'bad'); }
+    } catch (e) { setMsg(e.message || tr('anim.failed'), 'bad'); }
     $('apply').disabled = false;
   };
 }
@@ -382,7 +382,7 @@ function wireTune() {
     $('wasmline').textContent = '';
     if (car) for (let i = 0; i < car.slots.length && i < STATES.length; i++) await loadSlot(i);
   } catch (e) {
-    $('wasmline').textContent = tr('converter failed to load: {err}', { err: e.message });
+    $('wasmline').textContent = tr('anim.converter_failed', { err: e.message });
   }
 })();
 

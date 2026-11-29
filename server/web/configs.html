@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>emocar configs</title>
+<title data-i18n="configs.title"></title>
 <script src="/i18n.js"></script>
 <style>
   :root {
@@ -113,146 +113,116 @@
 <body>
 <main>
   <header>
-    <h1>emocar <span>· state conditions</span></h1>
-    <div><span class="dot" id="dot"></span><span id="cartext">connecting…</span></div>
-    <nav><a href="/">Animations</a><a href="/dashboard">Dashboard</a></nav>
+    <h1>emocar <span data-i18n="configs.subtitle"></span></h1>
+    <div><span class="dot" id="dot"></span><span id="cartext" data-i18n="connecting"></span></div>
+    <nav><a href="/" data-i18n="configs.to_anim"></a><a href="/dashboard" data-i18n="configs.to_dashboard"></a></nav>
     <span id="lang"></span>
   </header>
 
   <div class="bar">
-    <span>state <span class="pill" id="state">–</span></span>
+    <span><span data-i18n="state"></span> <span class="pill" id="state">–</span></span>
     <span id="saved"></span>
     <span id="differ"></span>
-    <span class="key"><i style="color:var(--warn)">▢</i> orange = not applied · <i style="color:var(--accent)">123</i> blue = differs from sketch</span>
+    <span class="key"><i style="color:var(--warn)">▢</i> <span data-i18n="configs.key_orange"></span> <i style="color:var(--accent)">123</i> <span data-i18n="configs.key_blue"></span></span>
     <div class="push">
       <span id="msg"></span>
-      <button id="export">Export to config.h</button>
-      <button id="resetAll" title="Every setting back to the sketch's defaults, on the car">Reset all</button>
+      <button id="export" data-i18n="configs.export"></button>
+      <button id="resetAll" data-i18n-title="configs.reset_all_tip" data-i18n="configs.reset_all"></button>
     </div>
   </div>
 
   <div class="line top">
       <div class="card compact" data-card="states">
-        <h2>States
-          <span class="foot"><span class="err"></span><button class="reset">Reset to sketch</button><button class="primary apply">Apply</button></span></h2>
+        <h2><span data-i18n="configs.states"></span>
+          <span class="foot"><span class="err"></span><button class="reset" data-i18n="configs.reset"></button><button class="primary apply" data-i18n="configs.apply"></button></span></h2>
         <div class="states">
           <label class="always"><input type="checkbox" checked disabled> NORMAL <span class="info" tabindex="0" data-tip="NORMAL">i</span></label>
           <label><input type="checkbox" data-key="STATE_FAST"> FAST <span class="info" tabindex="0" data-tip="STATE_FAST">i</span></label>
           <label><input type="checkbox" data-key="STATE_DIZZY"> DIZZY <span class="info" tabindex="0" data-tip="STATE_DIZZY">i</span></label>
           <label><input type="checkbox" data-key="STATE_HAPPY"> HAPPY <span class="info" tabindex="0" data-tip="STATE_HAPPY">i</span></label>
         </div>
-        <div class="ladder">priority  DIZZY &gt; HAPPY &gt; FAST &gt; NORMAL · an unchecked state is skipped</div>
+        <div class="ladder" data-i18n="configs.priority"></div>
       </div>
 
       <div class="card compact" data-card="timing">
-        <h2>Timing <em>· all states</em>
-          <span class="foot"><span class="err"></span><button class="reset">Reset to sketch</button><button class="primary apply">Apply</button></span></h2>
+        <h2><span data-i18n="configs.timing"></span> <em data-i18n="configs.all_states"></em>
+          <span class="foot"><span class="err"></span><button class="reset" data-i18n="configs.reset"></button><button class="primary apply" data-i18n="configs.apply"></button></span></h2>
         <div class="fields inline" data-fields="timing"></div>
       </div>
   </div>
 
   <div class="line">
       <div class="card" data-card="dizzy" data-state="STATE_DIZZY">
-        <h2>DIZZY <em class="offnote">· off (still editable)</em></h2>
-        <h3>Shake</h3>
-        <div class="live">swings  gx <b id="sx">–</b>  gy <b id="sy">–</b>  gz <b id="sz">–</b>
-          · need <b id="sneed">–</b> in <b id="swin">–</b> ms</div>
+        <h2>DIZZY <em class="offnote" data-i18n="configs.off_note"></em></h2>
+        <h3 data-i18n="configs.shake"></h3>
+        <div class="live"><span data-i18n="configs.live_swings"></span> <b id="sx">–</b>  gy <b id="sy">–</b>  gz <b id="sz">–</b>
+          <span data-i18n="configs.live_need"></span> <b id="sneed">–</b> <span data-i18n="configs.live_in"></span> <b id="swin">–</b> ms</div>
         <div class="fields" data-fields="shake"></div>
-        <h3>Spin</h3>
-        <div class="live">gz <b id="lgz">–</b> dps · spin <b id="lspin">0</b> / <b id="lspinneed">–</b> ms
+        <h3 data-i18n="configs.spin"></h3>
+        <div class="live">gz <b id="lgz">–</b> <span data-i18n="configs.live_dps_spin"></span> <b id="lspin">0</b> / <b id="lspinneed">–</b> ms
           <div class="meter"><div class="fill" id="mspin" style="background:var(--accent)"></div></div>
         </div>
         <div class="fields" data-fields="spin"></div>
-        <div class="foot"><span class="err"></span><button class="reset">Reset to sketch</button><button class="primary apply">Apply</button></div>
+        <div class="foot"><span class="err"></span><button class="reset" data-i18n="configs.reset"></button><button class="primary apply" data-i18n="configs.apply"></button></div>
       </div>
 
       <div class="card" data-card="fast" data-state="STATE_FAST">
-        <h2>FAST <em class="offnote">· off (still editable)</em></h2>
+        <h2>FAST <em class="offnote" data-i18n="configs.off_note"></em></h2>
         <div class="live">rms <b id="lrms">–</b> dps
           <div class="meter"><div class="fill" id="mrms"></div>
             <div class="mark" id="mexit"></div><div class="mark enter" id="menter"></div></div>
         </div>
         <div class="fields" data-fields="fast"></div>
-        <div class="foot"><span class="err"></span><button class="reset">Reset to sketch</button><button class="primary apply">Apply</button></div>
+        <div class="foot"><span class="err"></span><button class="reset" data-i18n="configs.reset"></button><button class="primary apply" data-i18n="configs.apply"></button></div>
       </div>
 
       <div class="card" data-card="hand" data-state="STATE_HAPPY">
-        <h2>HAPPY <em class="offnote">· off (still editable)</em></h2>
-        <div class="live">ctx <b id="lctx">–</b> · roll <b id="lroll">–</b>° / <b id="ltilt">–</b>° · rms <b id="lrms2">–</b></div>
+        <h2>HAPPY <em class="offnote" data-i18n="configs.off_note"></em></h2>
+        <div class="live"><span data-i18n="configs.live_ctx"></span> <b id="lctx">–</b> <span data-i18n="configs.live_roll"></span> <b id="lroll">–</b>° / <b id="ltilt">–</b>° · rms <b id="lrms2">–</b></div>
         <div class="fields" data-fields="hand"></div>
-        <div class="foot"><span class="err"></span><button class="reset">Reset to sketch</button><button class="primary apply">Apply</button></div>
+        <div class="foot"><span class="err"></span><button class="reset" data-i18n="configs.reset"></button><button class="primary apply" data-i18n="configs.apply"></button></div>
       </div>
   </div>
 </main>
 
 <script>
-// Rows per card: [config.h name, label, unit]. Values and defaults come from the car.
+// Rows per card: [config.h name, unit]. Values and defaults come from the car.
+// Each name has a label (configs.label.<name>) and hover text (configs.tip.<name>) in
+// i18n/*.json: what it is, which way to turn it, and a measured number when there is one.
+// The state chips (NORMAL, STATE_*) have hover text only; their title is the state name.
 const FIELDS = {
   timing: [
-    ['ENTER_HOLD_MS', 'Enter hold', 'ms'],
-    ['EXIT_HOLD_MS', 'Exit hold', 'ms'],
+    ['ENTER_HOLD_MS', 'ms'],
+    ['EXIT_HOLD_MS', 'ms'],
   ],
   fast: [
-    ['FAST_ENTER_RMS', 'Enter RMS', 'dps'],
-    ['FAST_EXIT_RMS', 'Exit RMS', 'dps'],
-    ['FAST_HOLD_MS', 'Vibrate at least', 'ms'],
+    ['FAST_ENTER_RMS', 'dps'],
+    ['FAST_EXIT_RMS', 'dps'],
+    ['FAST_HOLD_MS', 'ms'],
   ],
   shake: [
-    ['SHAKE_DPS', 'Swing line', 'dps'],
-    ['SHAKE_REARM_DPS', 'Re-arm below', 'dps'],
-    ['SHAKE_SWINGS', 'Swings', ''],
-    ['SHAKE_WINDOW_MS', 'Window', 'ms'],
+    ['SHAKE_DPS', 'dps'],
+    ['SHAKE_REARM_DPS', 'dps'],
+    ['SHAKE_SWINGS', ''],
+    ['SHAKE_WINDOW_MS', 'ms'],
   ],
   spin: [
-    ['SPIN_GZ_DPS', 'Spin rate', 'dps'],
-    ['SPIN_HOLD_MS', 'Spin at least', 'ms'],
-    ['SPIN_DIP_MS', 'Allowed dip', 'ms'],
-    ['DIZZY_AFTER_MS', 'Keep DIZZY after', 'ms'],
+    ['SPIN_GZ_DPS', 'dps'],
+    ['SPIN_HOLD_MS', 'ms'],
+    ['SPIN_DIP_MS', 'ms'],
+    ['DIZZY_AFTER_MS', 'ms'],
   ],
   hand: [
-    ['HAND_TILT_DEG', 'Tilt', '°'],
-    ['HAND_TILT_MS', 'Tilt window', 'ms'],
-    ['HAND_ROLL_MS', 'Roll gate', 'ms'],
-    ['HAND_QUIET_DPS', 'Quiet below', 'dps'],
-    ['HAND_QUIET_MS', 'Quiet clears', 'ms'],
-    ['STILL_RMS', 'Still RMS', 'dps'],
-    ['HAND_SETTLE_MS', 'Settle', 'ms'],
+    ['HAND_TILT_DEG', '°'],
+    ['HAND_TILT_MS', 'ms'],
+    ['HAND_ROLL_MS', 'ms'],
+    ['HAND_QUIET_DPS', 'dps'],
+    ['HAND_QUIET_MS', 'ms'],
+    ['STILL_RMS', 'dps'],
+    ['HAND_SETTLE_MS', 'ms'],
   ],
 };
-
-// Hover text per setting: what it is, which way to turn it, and a measured number when
-// there is one.
-const TIPS = {
-  NORMAL: ['NORMAL', 'The default face, shown whenever no other state applies. Always on.'],
-  STATE_FAST: ['FAST', 'The car is driving on a surface: steady vibration from the wheels. Floor only — never shown while the car is in a hand.'],
-  STATE_DIZZY: ['DIZZY', 'Shaken hard, or spun in circles. Highest priority: it beats HAPPY, so shaking a held car shows DIZZY.'],
-  STATE_HAPPY: ['HAPPY', 'Picked up and held in a hand. Unticked: a held car shows NORMAL (never FAST).'],
-
-  ENTER_HOLD_MS: ['Enter hold', 'How long a higher state must be wanted before the face switches up to it (e.g. NORMAL → HAPPY). Lower = snappier; higher = ignores short blips.'],
-  EXIT_HOLD_MS: ['Exit hold', 'How long a face stays after its condition ends, before stepping down (e.g. HAPPY → NORMAL). Higher = faces linger longer.'],
-
-  FAST_ENTER_RMS: ['Enter RMS', 'Vibration level the car must pass to count as driving — the RMS of the turn rate on all 3 axes over the last 250 ms, in °/s. On a desk at rest ≈ 0.5. On soft floors (carpet, bed) lower it toward 3.0.'],
-  FAST_EXIT_RMS: ['Exit RMS', 'Vibration below this ends FAST. Must be lower than Enter RMS: the gap between them stops the face flickering when vibration hovers around one value.'],
-  FAST_HOLD_MS: ['Vibrate at least', 'Vibration must stay above Enter RMS this long before FAST starts. A tap spikes vibration but never lasts, so this filters taps out.'],
-
-  SHAKE_DPS: ['Swing line', 'A “swing” = the car turning faster than ± this on one axis. A hard shake goes far past 400 °/s; picking the car up rarely does. Lower = DIZZY triggers more easily.'],
-  SHAKE_REARM_DPS: ['Re-arm below', 'After a swing, that axis must slow below this before the same direction can count again — so one long swing isn\'t counted many times. Must be lower than Swing line.'],
-  SHAKE_SWINGS: ['Swings', 'How many swings within Window trigger DIZZY (at most 16). Each axis (gx, gy, gz) is counted separately, never added together. Measured: hard shake gx 10, gy 11, gz 5 in 2 s; a pickup 0–1.'],
-  SHAKE_WINDOW_MS: ['Window', 'Swings older than this stop counting. Longer = a slower shake still triggers DIZZY.'],
-
-  SPIN_GZ_DPS: ['Spin rate', 'Turn rate on the flat (gz, yaw) the car must hold in one direction — the car driving in circles. Reversing direction starts over. Not yet measured on the car.'],
-  SPIN_HOLD_MS: ['Spin at least', 'How long the spin must last before DIZZY. 5000 = five seconds of circling.'],
-  SPIN_DIP_MS: ['Allowed dip', 'Short drops below Spin rate (a bump, wheel slip) don\'t break the spin if they are shorter than this. Longer drops end it.'],
-  DIZZY_AFTER_MS: ['Keep DIZZY after', 'How long DIZZY keeps showing after the last swing or the end of the spin. Includes Exit hold, so it can\'t be shorter than Exit hold.'],
-
-  HAND_TILT_DEG: ['Tilt', 'A car on its wheels can\'t roll sideways; a hand always tilts it. Roll (gy) is added up in both directions, and this many degrees means “in a hand”. Lower = HAPPY triggers more easily, but bumps may count.'],
-  HAND_TILT_MS: ['Tilt window', 'The roll must add up to Tilt within this time, otherwise the count restarts.'],
-  HAND_ROLL_MS: ['Roll gate', 'A roll must last this long before it starts counting at all. Filters out taps and knocks on the car.'],
-  HAND_QUIET_DPS: ['Quiet below', 'Roll rates below this are treated as sensor noise and not added to Tilt.'],
-  HAND_QUIET_MS: ['Quiet clears', 'Being quiet (below Quiet below) this long clears the roll count. The brief stops while a hand turns the car are shorter, so they don\'t clear it.'],
-  STILL_RMS: ['Still RMS', 'Vibration below this counts as “still” — used to decide the car was put down. At rest ≈ 0.5, held in a palm ≈ 35.'],
-  HAND_SETTLE_MS: ['Settle', 'Still for this long = set back down: leaves hand mode, so HAPPY ends and FAST can work again.'],
-};
+const label = k => tr('configs.label.' + k);
 
 let car = null, DEF = null;       // the car's live values and the sketch defaults it was built with
 let online = false;
@@ -267,9 +237,9 @@ function msg(t, kind = '') {
 
 for (const [card, list] of Object.entries(FIELDS)) {
   const box = document.querySelector(`[data-fields="${card}"]`);
-  for (const [k, label, unit] of list) {
+  for (const [k, unit] of list) {
     box.insertAdjacentHTML('beforeend',
-      `<div class="row"><label for="${k}">${tr(label)}</label>
+      `<div class="row"><label for="${k}">${label(k)}</label>
        <input id="${k}" data-key="${k}" type="number" step="any">
        <span class="unit">${unit}</span><span class="info" tabindex="0" data-tip="${k}">i</span></div>`);
   }
@@ -282,12 +252,14 @@ tip.id = 'tip';
 document.body.appendChild(tip);
 function showTip(el) {
   const k = el.dataset.tip;
-  const [title, text] = (TIPS[k] || [k, '']).map(s => tr(s));
-  const show = v => k.startsWith('STATE_') ? tr(v ? 'on' : 'off') : v;
+  const state = k === 'NORMAL' || k.startsWith('STATE_');
+  const title = state ? k.replace(/^STATE_/, '') : label(k);
+  const text = tr('configs.tip.' + k);
+  const show = v => state ? tr(v ? 'configs.on' : 'configs.off') : v;
   let small = '';
   if (DEF && k in DEF) {
-    const now = car[k] !== DEF[k] ? tr(' · on car {v}', { v: show(car[k]) }) : '';
-    small = `<small>${tr('sketch default {v}', { v: show(DEF[k]) })}${now} · config.h ${k}</small>`;
+    const now = car[k] !== DEF[k] ? tr('configs.on_car', { v: show(car[k]) }) : '';
+    small = `<small>${tr('configs.sketch_default', { v: show(DEF[k]) })}${now} · config.h ${k}</small>`;
   }
   tip.innerHTML = `<b>${title}</b>${text}${small}`;
   const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
@@ -323,13 +295,13 @@ function load(card, from) {
 function problems() {
   const v = k => parseFloat($(k).value);
   const p = {};
-  const below = (name, k) => tr('must be below {name} ({v})', { name: tr(name), v: v(k) });
-  if (!(v('FAST_EXIT_RMS') < v('FAST_ENTER_RMS'))) p.FAST_EXIT_RMS = below('Enter RMS', 'FAST_ENTER_RMS');
-  if (!(v('SHAKE_REARM_DPS') < v('SHAKE_DPS'))) p.SHAKE_REARM_DPS = below('Swing line', 'SHAKE_DPS');
+  const below = k => tr('configs.must_below', { name: label(k), v: v(k) });
+  if (!(v('FAST_EXIT_RMS') < v('FAST_ENTER_RMS'))) p.FAST_EXIT_RMS = below('FAST_ENTER_RMS');
+  if (!(v('SHAKE_REARM_DPS') < v('SHAKE_DPS'))) p.SHAKE_REARM_DPS = below('SHAKE_DPS');
   if (!(v('DIZZY_AFTER_MS') >= v('EXIT_HOLD_MS')))
-    p.DIZZY_AFTER_MS = tr('must be ≥ {name} ({v})', { name: tr('Exit hold'), v: v('EXIT_HOLD_MS') });
+    p.DIZZY_AFTER_MS = tr('configs.must_ge', { name: label('EXIT_HOLD_MS'), v: v('EXIT_HOLD_MS') });
   for (const el of document.querySelectorAll('input[type=number]'))
-    if (!(el.value !== '' && parseFloat(el.value) >= 0)) p[el.dataset.key] = tr('needs a number ≥ 0');
+    if (!(el.value !== '' && parseFloat(el.value) >= 0)) p[el.dataset.key] = tr('configs.need_number');
   return p;
 }
 
@@ -361,7 +333,7 @@ function refresh() {
       card.querySelector('.offnote').style.display = car[st] ? 'none' : '';
     }
   }
-  $('differ').textContent = differ ? tr('{n} differ from sketch', { n: differ }) : tr('matches sketch');
+  $('differ').textContent = differ ? tr('configs.differ', { n: differ }) : tr('configs.matches');
   $('differ').style.color = differ ? 'var(--accent)' : 'var(--ok)';
   $('sneed').textContent = car.SHAKE_SWINGS; $('swin').textContent = car.SHAKE_WINDOW_MS;
   $('lspinneed').textContent = car.SPIN_HOLD_MS; $('ltilt').textContent = car.HAND_TILT_DEG;
@@ -377,10 +349,10 @@ function took(r) {                  // a /api/car/config answer
   online = !!r.online;
   if (r.export) {
     exportOK = r.export.ok;
-    $('export').title = r.export.ok ? tr('Rewrite the #define lines in {path}', { path: r.export.path }) : r.export.error;
+    $('export').title = r.export.ok ? tr('configs.export_tip', { path: r.export.path }) : r.export.error;
   }
   if (r.config) { car = r.config.cur; DEF = r.config.def; }
-  $('saved').textContent = online && car ? tr('✓ saved on car') : '';
+  $('saved').textContent = online && car ? tr('configs.saved') : '';
 }
 
 async function api(path, body) {
@@ -397,11 +369,11 @@ async function fetchConfig() {
     const r = await api('/api/car/config');
     const was = !!car;
     took(r);
-    if (!online) { msg(r.error || tr('car not connected'), 'bad'); }
+    if (!online) { msg(r.error || tr('configs.not_connected'), 'bad'); }
     else if (!was) { for (const c of document.querySelectorAll('.card')) load(c.dataset.card, car); msg(''); }
   } catch (e) {
     online = false;
-    msg(tr('server not reachable — ') + e.message, 'bad');
+    msg(tr('configs.server_unreachable') + e.message, 'bad');
   }
   refresh();
 }
@@ -412,19 +384,19 @@ for (const card of document.querySelectorAll('.card')) {
     const set = {};
     for (const el of inputs(name)) if (valueOf(el) !== car[el.dataset.key]) set[el.dataset.key] = valueOf(el);
     const keys = Object.keys(set);
-    if (!keys.length) { msg(tr('nothing changed')); return; }
+    if (!keys.length) { msg(tr('configs.nothing_changed')); return; }
     try {
       took(await api('/api/car/config', { set }));
       load(name, car);
-      msg(tr('applied {keys} — saved on car', { keys: keys.join(', ') }), 'good');
+      msg(tr('configs.applied', { keys: keys.join(', ') }), 'good');
     } catch (e) {
-      msg(tr('not applied: ') + e.message, 'bad');
+      msg(tr('configs.not_applied') + e.message, 'bad');
     }
     refresh();
   };
   card.querySelector('.reset').onclick = () => {
     load(name, DEF);
-    msg(tr('sketch defaults filled in — Apply to send them'));
+    msg(tr('configs.defaults_filled'));
     refresh();
   };
 }
@@ -435,9 +407,9 @@ $('resetAll').onclick = async () => {
   try {
     took(await api('/api/car/config', { reset: true }));
     for (const c of document.querySelectorAll('.card')) load(c.dataset.card, car);
-    msg(tr('every setting back to the sketch defaults'), 'good');
+    msg(tr('configs.reset_done'), 'good');
   } catch (e) {
-    msg(tr('reset failed: ') + e.message, 'bad');
+    msg(tr('configs.reset_failed') + e.message, 'bad');
   }
   refresh();
 };
@@ -446,11 +418,10 @@ $('export').onclick = async () => {
   try {
     const r = await api('/api/car/config/export', {});
     msg(r.changed && r.changed.length
-      ? tr('config.h: {n} line(s) rewritten ({list}) — flash the sketch to make them the defaults',
-           { n: r.changed.length, list: r.changed.join(', ') })
-      : tr('config.h already matches the car'), 'good');
+      ? tr('configs.exported', { n: r.changed.length, list: r.changed.join(', ') })
+      : tr('configs.export_same'), 'good');
   } catch (e) {
-    msg(tr('export failed: ') + e.message, 'bad');
+    msg(tr('configs.export_failed') + e.message, 'bad');
   }
 };
 
@@ -468,7 +439,7 @@ function onT(line) {
   $('lgz').textContent = (+f[3]).toFixed(0);
   $('lspin').textContent = spin;
   if (car) $('mspin').style.width = Math.min(100, spin / Math.max(car.SPIN_HOLD_MS, 1) * 100) + '%';
-  $('lctx').textContent = tr(f[11] === 'H' ? 'HAND' : 'FLOOR');
+  $('lctx').textContent = tr(f[11] === 'H' ? 'hand' : 'configs.floor');
   $('lroll').textContent = roll.toFixed(0);
 }
 
@@ -478,13 +449,13 @@ es.addEventListener('link', e => {
   const l = JSON.parse(e.data);
   const back = l.online && !online;
   $('dot').className = 'dot' + (l.online ? ' on' : '');
-  $('cartext').textContent = l.online ? tr('connected {port}', { port: l.port }) : (l.error || tr('offline'));
+  $('cartext').textContent = l.online ? tr('connected_port', { port: l.port }) : (l.error || tr('offline'));
   if (!l.online) { online = false; car = null; $('saved').textContent = ''; $('state').textContent = '–'; refresh(); }
   if (back) fetchConfig();          // plugged back in, or rebooted: show what it runs now
 });
 es.onerror = () => {
   $('dot').className = 'dot';
-  $('cartext').textContent = tr('server not reachable — retrying');
+  $('cartext').textContent = tr('server_unreachable_retrying');
 };
 
 fetchConfig();

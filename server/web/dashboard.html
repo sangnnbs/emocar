@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>emocar sensor</title>
+<title data-i18n="dash.title"></title>
 <script src="/i18n.js"></script>
 <style>
   :root {
@@ -86,59 +86,59 @@
 <body>
 <main>
   <header>
-    <h1>emocar <span>· sensor dashboard</span></h1>
-    <div id="carline"><span class="dot" id="dot"></span><span id="cartext">connecting…</span></div>
-    <a href="/">← Animations</a>
-    <a href="/configs" style="margin-left:0">State conditions</a>
+    <h1>emocar <span data-i18n="dash.subtitle"></span></h1>
+    <div id="carline"><span class="dot" id="dot"></span><span id="cartext" data-i18n="connecting"></span></div>
+    <a href="/" data-i18n="dash.to_anim"></a>
+    <a href="/configs" style="margin-left:0" data-i18n="state_conditions"></a>
     <span id="lang"></span>
   </header>
 
   <div class="bar">
-    <span id="live"><span class="dot" id="livedot"></span><span id="livetext">waiting</span></span>
-    <span>state <span class="pill" id="state">–</span></span>
+    <span id="live"><span class="dot" id="livedot"></span><span id="livetext" data-i18n="dash.waiting"></span></span>
+    <span><span data-i18n="state"></span> <span class="pill" id="state">–</span></span>
     <span id="ctx" class="pill">–</span>
     <span id="warn"></span>
     <div class="push">
       <span id="msg"></span>
-      <button id="pause" title="Space">Pause</button>
-      <button id="zero" title="Current pose becomes 0° on every axis">Zero</button>
+      <button id="pause" data-i18n-title="dash.space" data-i18n="dash.pause"></button>
+      <button id="zero" data-i18n-title="dash.zero_tip" data-i18n="dash.zero"></button>
     </div>
   </div>
 
   <div class="grid">
     <div class="col">
       <div class="card">
-        <h2>Orientation <span style="text-transform:none;letter-spacing:0">since Zero / boot</span></h2>
+        <h2><span data-i18n="dash.orientation"></span> <span style="text-transform:none;letter-spacing:0" data-i18n="dash.since_zero"></span></h2>
         <canvas id="cube"></canvas>
         <div class="angles">
-          <div><small>pitch · about X</small><b id="apitch">–</b></div>
-          <div><small>roll · about Y</small><b id="aroll">–</b></div>
-          <div><small>yaw · about Z</small><b id="ayaw">–</b></div>
+          <div><small data-i18n="dash.pitch"></small><b id="apitch">–</b></div>
+          <div><small data-i18n="dash.roll"></small><b id="aroll">–</b></div>
+          <div><small data-i18n="dash.yaw"></small><b id="ayaw">–</b></div>
         </div>
         <div id="turn">–</div>
-        <div class="legend"><i style="background:#2f6fb8"></i>board top <i style="background:#4a4f5a"></i>bottom
-          <i style="background:none;border:1px dashed var(--dim)"></i>zero pose</div>
+        <div class="legend"><i style="background:#2f6fb8"></i><span data-i18n="dash.board_top"></span> <i style="background:#4a4f5a"></i><span data-i18n="dash.bottom"></span>
+          <i style="background:none;border:1px dashed var(--dim)"></i><span data-i18n="dash.zero_pose"></span></div>
       </div>
       <div class="card">
-        <h2>Motion (what the states read)</h2>
+        <h2 data-i18n="dash.motion"></h2>
         <div class="stats">
           <div><small>rms dps</small><b id="srms">–</b></div>
           <div><small>jitter dps</small><b id="sjit">–</b></div>
-          <div><small>roll travel °</small><b id="sroll">–</b></div>
-          <div><small>swings / 2 s · DIZZY at 6</small><b id="sswings">–</b></div>
-          <div><small>spin s</small><b id="sspin">–</b></div>
+          <div><small data-i18n="dash.roll_travel"></small><b id="sroll">–</b></div>
+          <div><small data-i18n="dash.swings"></small><b id="sswings">–</b></div>
+          <div><small data-i18n="dash.spin"></small><b id="sspin">–</b></div>
         </div>
       </div>
     </div>
 
     <div class="col">
       <div class="card">
-        <h2>Rates (deg/s)
-          <select id="range" title="Bar and chart scale">
+        <h2><span data-i18n="dash.rates"></span>
+          <select id="range" data-i18n-title="dash.range_tip">
             <option value="100">±100</option><option value="500" selected>±500</option>
             <option value="2000">±2000</option>
           </select>
-          <select id="win" title="Chart window">
+          <select id="win" data-i18n-title="dash.window_tip">
             <option value="5">5 s</option><option value="10" selected>10 s</option>
             <option value="30">30 s</option>
           </select>
@@ -146,19 +146,19 @@
         <div id="rates"></div>
         <canvas class="chart" id="gchart"></canvas>
         <div class="keys"><i style="background:var(--gx)"></i>gx<i style="background:var(--gy)"></i>gy
-          <i style="background:var(--gz)"></i>gz · peak per line, hover to read</div>
+          <i style="background:var(--gz)"></i><span data-i18n="dash.gz_keys"></span></div>
         <div class="readout" id="gread"></div>
       </div>
       <div class="card">
-        <h2>Motion signals
-          <select id="mrange" title="Chart scale">
+        <h2><span data-i18n="dash.signals"></span>
+          <select id="mrange" data-i18n-title="dash.scale_tip">
             <option value="10">0–10</option><option value="50" selected>0–50</option>
             <option value="500">0–500</option>
           </select>
         </h2>
         <canvas class="chart" id="mchart"></canvas>
         <div class="keys"><i style="background:var(--rms)"></i>rms<i style="background:var(--jit)"></i>jitter
-          <i style="background:var(--roll)"></i>roll travel° · strips: state, hand</div>
+          <i style="background:var(--roll)"></i><span data-i18n="dash.roll_keys"></span></div>
         <div class="readout" id="mread"></div>
       </div>
     </div>
@@ -210,12 +210,12 @@ function connect() {
     const l = JSON.parse(e.data);
     online = l.online;
     $('dot').className = 'dot' + (l.online ? ' on' : '');
-    $('cartext').textContent = l.online ? tr('connected {port}', { port: l.port }) : (l.error || tr('offline'));
+    $('cartext').textContent = l.online ? tr('connected_port', { port: l.port }) : (l.error || tr('offline'));
   });
   es.onerror = () => {
     online = false;
     $('dot').className = 'dot';
-    $('cartext').textContent = tr('server not reachable — retrying');
+    $('cartext').textContent = tr('server_unreachable_retrying');
   };
 }
 
@@ -330,7 +330,7 @@ function drawChart(cv, data, series, lo, hi, strips) {
   }
   g.textAlign = 'center';
   for (let s = 0; s <= win / 1000; s += win > 10000 ? 5 : 1)
-    g.fillText(s ? `-${s}s` : tr('now'), X(end - s * 1000), H - 9);
+    g.fillText(s ? `-${s}s` : tr('dash.now'), X(end - s * 1000), H - 9);
 
   const vis = data.filter(d => d.ms >= start);
   for (const { key, color } of series) {
@@ -373,8 +373,8 @@ $('rates').innerHTML = AXES.map(([k, n]) => `
 
 // Looking down the + end of the axis: right-hand rule, + = counter-clockwise.
 function dirText(v) {
-  if (Math.abs(v) < 3) return `<span style="color:var(--dim)">${tr('still')}</span>`;
-  return tr(v > 0 ? '↺ CCW' : '↻ CW');
+  if (Math.abs(v) < 3) return `<span style="color:var(--dim)">${tr('dash.still')}</span>`;
+  return tr(v > 0 ? 'dash.ccw' : 'dash.cw');
 }
 
 function render() {
@@ -382,14 +382,14 @@ function render() {
   const stale = online && !paused && performance.now() - lastAt > STALE_MS;
   $('livedot').className = 'dot' + (paused ? ' paused' : stale || !hist.length ? '' : ' on');
   $('warn').textContent = !online ? '' : stale
-    ? tr('car connected but sends no telemetry — it may be rebooting (a few seconds), or its firmware predates TELEM / has the gyro off') : '';
+    ? tr('dash.no_telem') : '';
   if (!dirty) return;
   dirty = false;
 
   const n = hist.length, recent = n ? hist.filter(d => d.ms > hist[n - 1].ms - 2000).length : 0;
-  $('livetext').textContent = paused ? tr('PAUSED — data still arriving')
-    : n > 1 ? tr('LIVE {hz} Hz', { hz: Math.round(recent / 2) }) : tr('waiting');
-  $('pause').textContent = tr(paused ? 'Resume' : 'Pause');
+  $('livetext').textContent = paused ? tr('dash.paused')
+    : n > 1 ? tr('dash.live', { hz: Math.round(recent / 2) }) : tr('dash.waiting');
+  $('pause').textContent = tr(paused ? 'dash.resume' : 'dash.pause');
   $('pause').className = paused ? 'on' : '';
   if (!view.length) return;
 
@@ -407,7 +407,7 @@ function render() {
   const t = age(s) ? ` @ ${age(s).toFixed(2)} s` : '';
   $('gread').textContent = `gx ${f1(s.gx)}  gy ${f1(s.gy)}  gz ${f1(s.gz)} dps${t}`;
   $('mread').textContent = `rms ${s.rms.toFixed(1)}  jitter ${s.jitter.toFixed(2)}  roll ${s.roll.toFixed(1)}°  ` +
-    `${tr(s.hand ? 'HAND' : 'floor')}  swings ${s.swings.join('/')}  spin ${s.spin.toFixed(1)}s  ${s.state}${t}`;
+    `${tr(s.hand ? 'hand' : 'dash.floor')}  swings ${s.swings.join('/')}  spin ${s.spin.toFixed(1)}s  ${s.state}${t}`;
 
   for (const [k] of AXES) {
     const v = s[k], w = Math.min(1, Math.abs(v) / range) * 50;
@@ -421,14 +421,14 @@ function render() {
   $('aroll').textContent = f1(e.roll) + '°';
   $('ayaw').textContent = f1(e.yaw) + '°';
   const [dk, dn] = AXES.reduce((a, b) => Math.abs(s[b[0]]) > Math.abs(s[a[0]]) ? b : a);
-  $('turn').innerHTML = Math.abs(s[dk]) < 3 ? tr('not turning')
-    : tr('turning <b>{dir}</b> about {axis} ({name}) at <b>{v}°/s</b>',
+  $('turn').innerHTML = Math.abs(s[dk]) < 3 ? tr('dash.not_turning')
+    : tr('dash.turning',
          { dir: dirText(s[dk]), axis: dk[1].toUpperCase(), name: dn, v: Math.abs(s[dk]).toFixed(0) });
   drawCube(R);
 
   $('state').textContent = s.state;
   $('state').style.borderColor = $('state').style.color = STATE_COLOR[s.state] || '';
-  $('ctx').textContent = tr(s.hand ? 'in a HAND' : 'on the floor');
+  $('ctx').textContent = tr(s.hand ? 'dash.in_hand' : 'dash.on_floor');
   $('srms').textContent = s.rms.toFixed(1);
   $('sjit').textContent = s.jitter.toFixed(2);
   $('sroll').textContent = s.roll.toFixed(1);
@@ -449,11 +449,11 @@ addEventListener('keydown', e => {
 });
 
 $('zero').onclick = async () => {
-  $('msg').textContent = tr('zeroing…');
+  $('msg').textContent = tr('dash.zeroing');
   try {
     const r = await (await fetch('/api/car/zero', { method: 'POST' })).json();
-    $('msg').textContent = r.ok ? tr('zeroed') : r.error;
-  } catch { $('msg').textContent = tr('server not reachable'); }
+    $('msg').textContent = r.ok ? tr('dash.zeroed') : r.error;
+  } catch { $('msg').textContent = tr('server_unreachable'); }
   setTimeout(() => { $('msg').textContent = ''; }, 3000);
 };
 

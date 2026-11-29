@@ -34,7 +34,17 @@ var dashboardHTML []byte
 var configsHTML []byte
 
 //go:embed web/i18n.js
-var i18nJS []byte
+var i18nCode []byte
+
+//go:embed web/i18n/eng.json
+var i18nEng []byte
+
+//go:embed web/i18n/vie.json
+var i18nVie []byte
+
+// i18nJS is what /i18n.js serves: the strings, then the code that reads them.
+// `make web` builds the same file for the WiFi app.
+var i18nJS = []byte("const I18N = { en: " + string(i18nEng) + ", vi: " + string(i18nVie) + " };\n" + string(i18nCode))
 
 var (
 	car        *carLink

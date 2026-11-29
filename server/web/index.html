@@ -79,17 +79,17 @@
 <body>
 <main>
   <div style="display:flex;align-items:center"><h1>emocar</h1><span id="lang" style="margin-left:auto"></span></div>
-  <div id="carline"><span id="dot"></span><span id="cartext">looking for the car…</span>
-    · <a href="/dashboard" style="color:var(--accent)">Sensor dashboard →</a>
-    · <a href="/configs" style="color:var(--accent)">State conditions →</a></div>
-  <div id="profline"><label for="profsel">display</label>
+  <div id="carline"><span id="dot"></span><span id="cartext" data-i18n="anim.looking"></span>
+    · <a href="/dashboard" style="color:var(--accent)" data-i18n="anim.to_dashboard"></a>
+    · <a href="/configs" style="color:var(--accent)" data-i18n="anim.to_configs"></a></div>
+  <div id="profline"><label for="profsel" data-i18n="anim.display"></label>
     <select id="profsel"></select><span id="profwarn"></span></div>
 
-  <h2>On the car</h2>
+  <h2 data-i18n="anim.on_car"></h2>
   <div class="states" id="states"></div>
 
-  <h2>Library
-    <label id="uplabel">+ add GIF<input type="file" id="upfile" accept=".gif,.qgif" hidden></label>
+  <h2><span data-i18n="anim.library"></span>
+    <label id="uplabel"><span data-i18n="anim.add_gif"></span><input type="file" id="upfile" accept=".gif,.qgif" hidden></label>
   </h2>
   <div class="gallery" id="gallery"></div>
 </main>
@@ -100,30 +100,30 @@
     <div id="tinfo"></div>
     <div class="oled"><img id="timg" alt="preview"></div>
     <div id="knobs">
-      <div class="row" id="rowthr"><label>threshold</label>
+      <div class="row" id="rowthr"><label data-i18n="anim.threshold"></label>
         <input type="range" id="kthr" min="1" max="254" value="128"><span id="kthrv">128</span></div>
-      <div class="row"><span id="monoknobs"><label>invert</label><input type="checkbox" id="kinv">
+      <div class="row"><span id="monoknobs"><label data-i18n="anim.invert"></label><input type="checkbox" id="kinv">
         <label style="min-width:0">dither</label>
         <select id="kdither">
-          <option value="none">none</option><option value="bayer">bayer</option>
+          <option value="none" data-i18n="anim.none"></option><option value="bayer">bayer</option>
           <option value="floyd">floyd</option>
         </select></span>
-        <label style="min-width:0">scale</label>
+        <label style="min-width:0" data-i18n="anim.scale"></label>
         <select id="kscale">
-          <option value="fit">fit</option><option value="fit_width">fit_width</option>
-          <option value="fit_height">fit_height</option><option value="stretch">stretch</option>
+          <option value="fit" data-i18n="anim.fit"></option><option value="fit_width" data-i18n="anim.fit_width"></option>
+          <option value="fit_height" data-i18n="anim.fit_height"></option><option value="stretch" data-i18n="anim.stretch"></option>
         </select></div>
-      <div class="row"><label>zoom</label>
+      <div class="row"><label data-i18n="anim.zoom"></label>
         <input type="range" id="kzoom" min="50" max="400" step="5" value="100"><span id="kzoomv">100%</span></div>
-      <div class="row"><label>pan</label>
+      <div class="row"><label data-i18n="anim.pan"></label>
         <span class="axis">x</span> <input type="number" id="kpanx" value="0" step="1">
         <span class="axis">y</span> <input type="number" id="kpany" value="0" step="1">
-        <button id="kreset" type="button">reset</button></div>
-      <div class="row hint">drag the preview to pan (or type x/y: + is right/down) · scroll to zoom · double-click resets</div>
+        <button id="kreset" type="button" data-i18n="anim.reset"></button></div>
+      <div class="row hint" data-i18n="anim.pan_hint"></div>
     </div>
     <div class="row">
-      <button class="primary" id="apply">Send to car</button>
-      <button id="cancel">Close</button>
+      <button class="primary" id="apply" data-i18n="anim.send"></button>
+      <button id="cancel" data-i18n="anim.close"></button>
       <span id="msg"></span>
     </div>
   </div>
@@ -162,7 +162,7 @@ function applyBadges() {
     if (on.length) {
       const span = document.createElement('span');
       span.className = 'onstate';
-      span.textContent = ' · ' + tr('on {states}', { states: on.map(i => STATES[i].name).join(' + ') });
+      span.textContent = ' · ' + tr('anim.on_states', { states: on.map(i => STATES[i].name).join(' + ') });
       el.querySelector('.name').appendChild(span);
     }
   }
@@ -196,7 +196,7 @@ function setProfile(id, pinned) {
 }
 function updateProfileWarn() {
   $('profwarn').textContent = (carProfileId && profile && carProfileId !== profile.id)
-    ? tr('car has {id} — pushes will be refused', { id: carProfileId }) : '';
+    ? tr('anim.profile_mismatch', { id: carProfileId }) : '';
 }
 async function loadProfiles() {
   PROFILES = await (await fetch('/api/profiles')).json();
@@ -212,7 +212,7 @@ function buildCards() {
   $('states').innerHTML = STATES.map((s, i) => `
     <div class="card" id="card${i}">
       <h3>${s.emoji} ${s.name}</h3>
-      <div class="oled" id="slot${i}">${tr('placeholder')}</div>
+      <div class="oled" id="slot${i}">${tr('anim.placeholder')}</div>
       <div class="tag" id="tag${i}">–</div>
     </div>`).join('');
   STATES.forEach((_, i) => $('card' + i).onclick = () => selectState(i));
@@ -225,7 +225,7 @@ function selectState(i) {
 function refreshSlot(i) {
   const img = new Image();
   img.onload  = () => { const s = $('slot' + i); s.textContent = ''; s.appendChild(img); };
-  img.onerror = () => { $('slot' + i).textContent = tr('placeholder'); };
+  img.onerror = () => { $('slot' + i).textContent = tr('anim.placeholder'); };
   img.src = `/api/car/preview/${i}?ts=${Date.now()}`;
 }
 
@@ -241,23 +241,23 @@ async function poll() {
         setProfile(carProfileId, false);          // follow the car's display
       updateProfileWarn();
       $('cartext').textContent =
-        tr('online on {port} — state {state}, heap {heap} KB, up {up}s',
+        tr('anim.online',
            { port: r.port, state: st.state, heap: (st.heap / 1024) | 0, up: st.uptime }) +
-        (st.profile ? tr(', display {profile}', { profile: st.profile }) : '');
+        (st.profile ? tr('anim.display_profile', { profile: st.profile }) : '');
       STATES.forEach((s, i) => {
         const sl = st.slots[i];
         const a = ASSIGN[i];
         const who = sl.file && a && a.bytes === sl.bytes ? `${a.name} · ` : '';
         $('tag' + i).textContent = sl.file
-          ? who + tr('{frames} frames · {kb} KB', { frames: sl.frames, kb: (sl.bytes / 1024).toFixed(1) })
-          : tr('placeholder');
+          ? who + tr('anim.frames_kb', { frames: sl.frames, kb: (sl.bytes / 1024).toFixed(1) })
+          : tr('anim.placeholder');
         $('card' + i).classList.toggle('live', st.state === s.name.toLowerCase());
       });
     } else {
-      $('cartext').textContent = tr('offline — ') + (r.error || tr('plug the car in over USB'));
+      $('cartext').textContent = tr('anim.offline') + (r.error || tr('anim.plug_usb'));
     }
     return r.online;
-  } catch { $('dot').classList.remove('on'); $('cartext').textContent = tr('server error'); return false; }
+  } catch { $('dot').classList.remove('on'); $('cartext').textContent = tr('anim.server_error'); return false; }
 }
 
 // ---------------- library ----------------
@@ -297,10 +297,10 @@ function openTune(name, kind) {
   // gif is already on a different state
   const cur = ASSIGN[selState];
   const elsewhere = statesOf(name).filter(i => i !== selState);
-  let info = tr('{state} now has: {name}',
-                { state: STATES[selState].name, name: cur ? cur.name : tr('placeholder / unknown') });
+  let info = tr('anim.now_has',
+                { state: STATES[selState].name, name: cur ? cur.name : tr('anim.placeholder_unknown') });
   if (elsewhere.length)
-    info += ` — <span class="warn">${tr('⚠ {name} is already on {states}',
+    info += ` — <span class="warn">${tr('anim.already_on',
       { name, states: elsewhere.map(i => STATES[i].name).join(' + ') })}</span>`;
   $('tinfo').innerHTML = info;
   $('msg').textContent = ''; $('msg').className = '';
@@ -364,7 +364,7 @@ $('tune').onclick = e => { if (e.target === $('tune')) $('tune').classList.remov
 
 $('apply').onclick = async () => {
   $('apply').disabled = true;
-  $('msg').textContent = tr('converting + sending…'); $('msg').className = '';
+  $('msg').textContent = tr('anim.converting'); $('msg').className = '';
   try {
     const r = await fetch('/api/assign', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -378,10 +378,10 @@ $('apply').onclick = async () => {
       await loadAssignments();
       refreshSlot(selState); poll();
       openTune(tuneName, tuneKind);          // refresh the "now has" line + warning
-      $('msg').textContent = tr('on the car — {frames} frames, {kb} KB',
+      $('msg').textContent = tr('anim.sent',
                                  { frames: j.frames, kb: (j.bytes / 1024).toFixed(1) });
       $('msg').className = 'ok';
-    } else { $('msg').textContent = j.error || tr('failed'); $('msg').className = 'bad'; }
+    } else { $('msg').textContent = j.error || tr('anim.failed'); $('msg').className = 'bad'; }
   } catch (e) { $('msg').textContent = e.message; $('msg').className = 'bad'; }
   $('apply').disabled = false;
 };
@@ -395,7 +395,7 @@ $('upfile').onchange = async () => {
   const r = await fetch('/api/upload', { method: 'POST', body: fd });
   const j = await r.json();
   if (j.ok) loadLibrary();
-  else alert(j.error || tr('upload failed'));
+  else alert(j.error || tr('anim.upload_failed'));
   $('upfile').value = '';
 };
 

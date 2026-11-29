@@ -13,6 +13,7 @@ on:
       - server/qgif/**
       - server/cmd/qgif-wasm/**
       - server/web/i18n.js
+      - server/web/i18n/**
       - server/go.mod
       - server/Makefile
       - .github/workflows/pages.yml
