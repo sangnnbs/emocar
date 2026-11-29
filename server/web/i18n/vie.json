@@ -187,5 +187,17 @@
   "dash.in_hand": "trên TAY",
   "dash.on_floor": "dưới sàn",
   "dash.zeroing": "đang đặt gốc…",
-  "dash.zeroed": "đã đặt gốc"
+  "dash.zeroed": "đã đặt gốc",
+
+  "page.connect": "Kết nối",
+  "page.address_hint": "địa chỉ xe, ví dụ 192.168.1.22",
+  "page.address_tip": "Khi đã vào WiFi nhà bạn, xe hiện IP trên màn hình. Dùng emocar-xxxx.local cũng được nếu mạng hỗ trợ. Lần đầu, Chrome sẽ hỏi có cho trang này truy cập thiết bị trong mạng cục bộ không: chọn Allow (Cho phép).",
+  "page.no_address": "chưa kết nối — nhập IP hiện trên màn hình xe",
+  "page.connecting": "đang kết nối tới {host}…",
+  "page.connected": "đã kết nối · {host} · fw {fw} · trạng thái {state}",
+  "page.not_answering": "chưa kết nối — {host} không trả lời. Kiểm tra IP trên màn hình xe; đang thử lại…",
+  "page.not_emocar": "không có emocar ở {host}",
+  "page.press_connect": "bấm Kết nối, rồi cho phép truy cập mạng cục bộ (Allow)",
+  "page.lna_blocked": "truy cập mạng cục bộ đang bị chặn: biểu tượng ổ khóa → Cài đặt trang web → Mạng cục bộ → Cho phép, rồi tải lại trang",
+  "page.bad_address": "không phải địa chỉ: {text}"
 }

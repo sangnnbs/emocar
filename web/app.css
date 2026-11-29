@@ -17,6 +17,17 @@ h2 { font-size: 15px; margin: 28px 0 10px; color: var(--dim); text-transform: up
 #dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%;
        background: var(--bad); margin-right: 6px; }
 #dot.on { background: var(--ok); }
+#dot.wait { background: var(--dim); }
+
+/* The Page's connect box (page.js). */
+#connect { display: flex; align-items: center; gap: 8px; margin: 12px 0; max-width: 460px; }
+#addr { flex: 1; min-width: 0; background: var(--bg); color: var(--text); font: inherit;
+        border: 1px solid var(--edge); border-radius: 6px; padding: 6px 10px; }
+#addr:focus { border-color: var(--accent); outline: none; }
+.info { display: inline-flex; align-items: center; justify-content: center; flex: none;
+        width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--dim);
+        color: var(--dim); font: italic 600 11px/1 Georgia, serif; cursor: help; user-select: none; }
+.info:hover, .info:focus { border-color: var(--accent); color: var(--accent); outline: none; }
 .hint { color: var(--dim); font-size: 12px; }
 
 .states { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; }
