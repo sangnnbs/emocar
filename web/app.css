@@ -19,7 +19,6 @@ h2 { font-size: 15px; margin: 28px 0 10px; color: var(--dim); text-transform: up
 #dot.on { background: var(--ok); }
 #dot.wait { background: var(--dim); }
 
-/* The Page's connect box (page.js). */
 #connect { display: flex; align-items: center; gap: 8px; margin: 12px 0; max-width: 460px; }
 #addr { flex: 1; min-width: 0; background: var(--bg); color: var(--text); font: inherit;
         border: 1px solid var(--edge); border-radius: 6px; padding: 6px 10px; }

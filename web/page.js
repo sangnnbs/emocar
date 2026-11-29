@@ -1,16 +1,4 @@
-// The Page at https://sangnnbs.github.io/emocar/: finds the car on the WiFi and keeps the
-// link to it. The car's address comes from #car=<ip> (the setup page's Done link), then
-// the one remembered from the last visit, then what the user types: an IP or
-// emocar-xxxx.local.
-//
-// The Page is https and the car is plain http on the local network. Chrome allows that
-// only for a fetch marked targetAddressSpace: 'local', after a one-time Local Network
-// Access prompt, and shows the prompt only for a request started by a click. So a first
-// visit waits for Connect; later visits connect on load. The car answers with CORS
-// headers (E1). See DESIGN.md "The Page — WiFi link".
-//
-// For the parts that use the car (cards, /configs, /dashboard): carFetch(path, opts), and
-// a 'car' event on document after every /status, detail = the status or null.
+// The Page's WiFi link to the car. See DESIGN.md "The Page — WiFi link".
 'use strict';
 (() => {
 
@@ -30,9 +18,9 @@ const MSG = {
   bad:        'page.bad_address',
 };
 
-let host = '';        // the car's address: IP or name, maybe with :port
-let car = null;       // last /status
-let gen = 0;          // bumped on every connect, so an older request's answer is dropped
+let host = '';
+let car = null;
+let gen = 0;          // drops answers from before the last connect
 let timer = null;
 
 function carFetch(path, opts = {}) {
@@ -43,7 +31,6 @@ function carFetch(path, opts = {}) {
 }
 window.carFetch = carFetch;
 
-// "192.168.1.22", "http://emocar-5674.local/", "10.0.0.5:8080" → the host part; null if not one.
 function parseHost(text) {
   text = text.trim();
   if (!text) return '';
@@ -58,8 +45,7 @@ function save(h) { try { localStorage.setItem(SAVED, h); } catch {} }
 
 function fromHash() { return new URLSearchParams(location.hash.slice(1)).get('car') || ''; }
 
-// Chrome's Local Network Access permission: 'granted', 'prompt', 'denied', or '' when the
-// browser can't say. Its name changed across Chrome versions, so ask under both.
+// The permission's name changed across Chrome versions.
 async function lnaState() {
   for (const name of ['local-network', 'local-network-access']) {
     try { return (await navigator.permissions.query({ name })).state; } catch {}
@@ -72,12 +58,8 @@ function show(kind, vars) {
   $('cartext').textContent = tr(MSG[kind], vars);
 }
 
-// The fetch of /status failed after `ms`. Why, as far as a browser can tell: no permission
-// yet, permission blocked, nothing at that address, or something that isn't an emocar.
-// The browser hides the reason, but not the time: nothing there fails slowly (no ARP
-// answer ≈ 3 s, or our timeout), while a refused connection, a redirect to https (routers)
-// or a reply without CORS fails at once. An address that has been the car is never
-// "not an emocar": the car is off or rebooting, so keep trying.
+// The browser hides why a fetch failed, but not how fast: nothing there fails in ~3 s,
+// something that isn't an emocar (refused, redirect, no CORS) at once.
 const QUICK_MS = 1500;
 async function whyNot(clicked, ms) {
   const p = await lnaState();
@@ -111,8 +93,6 @@ async function check(clicked) {
     show(kind, { host });
   }
   document.dispatchEvent(new CustomEvent('car', { detail: car }));
-  // Keep trying while it may come back; a wrong address or a missing permission waits
-  // for the user.
   if (kind === 'on' || kind === 'off') timer = setTimeout(() => check(false), POLL_MS);
 }
 
