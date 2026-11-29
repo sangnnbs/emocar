@@ -80,8 +80,8 @@ The touch transitions come with feature D.
 | `GET /anim/<n>` | built | raw `.qgif` of slot n (the built-in GIF if the slot has no file) |
 | `POST /anim/<n>` | built | raw body streamed to `/anim.tmp` → check → rename → plays |
 | CORS + `OPTIONS` | built | `Access-Control-Allow-Origin` on every API route, preflight for POST |
-| `GET`/`POST /cfg` | to do | WiFi twin of the USB `CFG` command (`/configs`) |
-| `GET /telem` | to do | WiFi twin of the USB `TELEM` stream (`/dashboard`) |
+| `GET`/`POST /cfg` | to do | WiFi twin of the USB `CFG` command (the Page's state settings) |
+| `GET /telem` | to do | WiFi twin of the USB `TELEM` stream (the settings' live meters) |
 | `POST /update` | to do | firmware into the spare app slot via `Update` → reboot |
 
 ### The Page
@@ -90,8 +90,8 @@ The touch transitions come with feature D.
   `app.js` under it draws the state cards + editor through `page.js`'s `carFetch` (E3).
 - **Two links, one app:** WiFi calls the car API with `fetch(…, {targetAddressSpace:
   'local'})` (one Local Network Access prompt per browser); USB sends the same commands
-  the Go server sends, over Web Serial. Cards, editor, `/configs`, `/dashboard` sit on top
-  of either link.
+  the Go server sends, over Web Serial. Cards, editor and state settings sit on top of
+  either link.
 - **Connect:** IP from `#car=<ip>` (the setup page's Done link), typed, or remembered.
   A status dot shows connected / not connected; `/status` every ~3 s.
 - **Converter = `server/qgif` compiled to WASM** (B3), byte-identical to the Go server. No
@@ -133,7 +133,7 @@ sequenceDiagram
     participant C as emocar
     U->>D: pick v0.5.0 → Update
     opt older than the installed version
-        D-->>U: confirm: /configs tuning may reset
+        D-->>U: confirm: state settings may reset
     end
     D->>P: GET fw/v0.5.0/emocar.bin (same origin)
     D->>C: POST /update
@@ -204,12 +204,14 @@ Not yet tested: the Pages-loaded app on the A50, a GIF upload through it.
 2. [x] The Page at the site root: connect box (`#car=`, typed, remembered), status dot,
    the error cases from DESIGN.md → connected to the car from the PC and the A50
 3. [x] State cards + editor in the Page over WiFi (B4's app, cross-origin) → change a state's GIF
-4. [ ] `/cfg` + `/telem` routes → `/configs` and `/dashboard` in the Page over WiFi
+4. [ ] `/cfg` + `/telem` routes → state settings in the Page over WiFi (list + detail, live
+   meters) → tune Dizzy and Happy from the PC and the A50
 5. [ ] `#car=<ip>` link on the setup page's Done screen → setup → Page with no typing
-6. [ ] USB link: Web Serial with the Go server's commands → cards, `/configs`, `/dashboard`
+6. [ ] USB link: Web Serial with the Go server's commands → cards, editor, state settings
    over USB
 
-**Done:** everything the Go server does over USB, done from the Page over WiFi and over USB.
+**Done:** everything a user does — states on/off, GIFs, state settings — done from the Page
+over WiFi and over USB. `/dashboard` and Export stay in the Go server.
 
 ### C. Firmware from a browser
 
@@ -248,6 +250,8 @@ with USB hidden. C4 needs E2.
   firmware; it reads `api` from `/status`. How old an API it still supports is open.
 - **Firmware over USB from the Page** — needs a flasher in the browser (e.g. esptool-js);
   not agreed.
+- **State settings** — should users get Advanced at all? Hide Fast until it is
+  real speed? Show "Spin this long" before spin is measured on the car?
 - **Range** — C3 Super Mini antennas are often weak; measure on the car.
 - **Home AP on channel 13** — after one flash the car fell back to the hotspot until RST;
   suspected channel 13 on the 2.4 GHz home AP.
