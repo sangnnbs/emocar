@@ -9,18 +9,21 @@ import (
 	"testing"
 )
 
-// The pages that use i18n.js: the server's three, and the WiFi web app.
+// The pages that use i18n.js: the server's three, the WiFi web app, and the github.io Page.
 func i18nPages(t *testing.T) map[string]string {
-	app, err := os.ReadFile("../web/app.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return map[string]string{
+	pages := map[string]string{
 		"web/index.html":     string(indexHTML),
 		"web/configs.html":   string(configsHTML),
 		"web/dashboard.html": string(dashboardHTML),
-		"../web/app.js":      string(app),
 	}
+	for _, name := range []string{"../web/app.js", "../web/index.html", "../web/page.js"} {
+		b, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pages[name] = string(b)
+	}
+	return pages
 }
 
 func i18nLang(t *testing.T, name string, data []byte) map[string]string {

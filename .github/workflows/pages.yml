@@ -1,5 +1,5 @@
 # Builds the WiFi web app and deploys it to GitHub Pages (https://sangnnbs.github.io/emocar/):
-#   index.html  the site root, from web/index.html
+#   index.html  the Page at the site root: web/index.html + page.js, app.css, i18n.js
 #   app/dev/    from main — what a desk build of the firmware (FW_VERSION "dev") loads
 #   app/<tag>/  from every release tag that has web/app.js — what that release's firmware loads
 # The whole site is rebuilt on every run, so each deploy carries every version again.
@@ -49,8 +49,8 @@ jobs:
         run: |
           site="$RUNNER_TEMP/site"
           mkdir -p "$site"
-          cp web/index.html "$site/"
           make -C server app OUT="$site/app/dev"
+          cp web/index.html web/page.js web/app.css "$site/app/dev/i18n.js" "$site/"
           for tag in $(git tag -l 'v*'); do
             git cat-file -e "$tag:web/app.js" 2>/dev/null || continue
             git worktree add -q "$RUNNER_TEMP/src-$tag" "$tag"
