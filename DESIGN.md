@@ -258,7 +258,7 @@ even a lone 1 KB burst lost 369 bytes into the stock 256-byte queue — hence `C
 bytes on a large payload, so `GET` raises it for the transfer. `cmdPoll()` serves one
 command per loop so the gyro FIFO keeps draining.
 
-## The Page — WiFi link (planned 2026-11-08, not built)
+## The Page — WiFi link (planned 2026-11-08; connect built in E2, 2026-11-29)
 
 The app lives at `https://sangnnbs.github.io/emocar/`. Users open it in **Chrome** and
 connect the car one of two ways: plug in USB (Web Serial, the same commands the Go server
