@@ -21,9 +21,11 @@ int statusJson(char *body, size_t n) {
   for (int i = 0; i < CAR_STATE_COUNT; i++) {
     uint16_t frames; uint32_t bytes;
     bool file = animSlotInfo(i, frames, bytes);
-    len += snprintf(body + len, n - len, "%s{\"file\":%s,\"frames\":%u,\"bytes\":%lu}",
+    len += snprintf(body + len, n - len,
+                    "%s{\"file\":%s,\"frames\":%u,\"bytes\":%lu,\"rev\":%lu}",
                     i ? "," : "", file ? "true" : "false",
-                    file ? frames : 0, file ? (unsigned long)bytes : 0);
+                    file ? frames : 0, file ? (unsigned long)bytes : 0,
+                    (unsigned long)animSlotRev(i));
   }
   len += snprintf(body + len, n - len, "]}");
   return len;

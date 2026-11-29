@@ -22,6 +22,7 @@ let host = '';
 let car = null;
 let gen = 0;          // drops answers from before the last connect
 let timer = null;
+let wasOn = false;    // this address answered since the last connect
 let busy = 0;         // the app's requests in flight: the poll waits for them
 
 function carFetch(path, opts = {}) {
@@ -70,7 +71,7 @@ const QUICK_MS = 1500;
 async function whyNot(clicked, ms) {
   const p = await lnaState();
   if (p === 'denied') return 'blocked';
-  if (p === 'prompt' && !clicked) return 'press';
+  if (p === 'prompt' && !clicked && !wasOn) return 'press';
   return ms < QUICK_MS && host !== saved() ? 'notcar' : 'off';
 }
 
@@ -92,6 +93,7 @@ async function check(clicked) {
 
   car = st;
   if (st) {
+    wasOn = true;
     save(host);
     if (fromHash()) history.replaceState(null, '', location.pathname + location.search);
     show('on', { host, fw: st.fw, state: st.state });
@@ -109,6 +111,7 @@ function connect(h, clicked) {
   clearTimeout(timer);
   host = h;
   car = null;
+  wasOn = false;
   $('addr').value = h;
   if (!h) { show('none'); return; }
   show('connecting', { host: h });

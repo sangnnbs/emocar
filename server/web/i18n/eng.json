@@ -51,6 +51,7 @@
   "anim.converter_failed": "converter failed to load: {err}",
   "anim.tap_hint": "Tap a state to change its face",
   "anim.now_on_car": "now on the car",
+  "anim.face_before": "the face before this edit",
   "anim.choose_gif": "Choose GIF",
   "anim.built_in": "built-in",
   "anim.name_frames_kb": "{name} · {frames} frames · {kb} KB",
