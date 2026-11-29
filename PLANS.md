@@ -79,7 +79,7 @@ The touch transitions come with feature D.
 | `GET /status` | built | fw version, API version, display w/h/format, state, slots `[{frames, bytes}]` |
 | `GET /anim/<n>` | built | raw `.qgif` of slot n (the built-in GIF if the slot has no file) |
 | `POST /anim/<n>` | built | raw body streamed to `/anim.tmp` → check → rename → plays |
-| CORS + `OPTIONS` | to do | `Access-Control-Allow-Origin` on every API route, preflight for POST |
+| CORS + `OPTIONS` | built | `Access-Control-Allow-Origin` on every API route, preflight for POST |
 | `GET`/`POST /cfg` | to do | WiFi twin of the USB `CFG` command (`/configs`) |
 | `GET /telem` | to do | WiFi twin of the USB `TELEM` stream (`/dashboard`) |
 | `POST /update` | to do | firmware into the spare app slot via `Update` → reboot |
@@ -102,7 +102,8 @@ The touch transitions come with feature D.
 OTA needs two app slots, so each firmware must fit one. Measured 2026-11-07 (core 3.3.11,
 linker map): the WiFi build is **1,226,835 B = 94% of the default 1.25 MB slot**; WiFi off
 is 496,662 B. ~650 KB of it is the precompiled WiFi/lwIP/WPA stack — our own code is ~110 KB
-(built-in GIFs 77 KB). With the rest of this plan the build is estimated at 1.25–1.28 MB, so
+(built-in GIFs 77 KB). E1 (mDNS + CORS) took it to **1,265,611 B = 96%** on 2026-11-29;
+mDNS alone is ~38 KB. With the rest of this plan the build is estimated at 1.25–1.28 MB, so
 the default layout most likely won't fit and C1 will switch to:
 
 | Partition | Offset | Size | Holds |
@@ -197,7 +198,7 @@ Not yet tested: the Pages-loaded app on the A50, a GIF upload through it.
 
 **Needs:** A, B. E6 (USB) needs nothing on the car.
 
-1. [ ] Car: CORS headers + `OPTIONS` + `MDNS.begin` → from a test page on github.io, Chrome
+1. [x] Car: CORS headers + `OPTIONS` + `MDNS.begin` → from a test page on github.io, Chrome
    reads `/status` after the LNA prompt; `emocar-xxxx.local` resolves from the PC
 2. [ ] The Page at the site root: connect box (`#car=`, typed, remembered), status dot,
    the error cases from DESIGN.md → connected to the car from the PC and the A50
