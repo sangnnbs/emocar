@@ -22,6 +22,7 @@ let host = '';
 let car = null;
 let gen = 0;          // drops answers from before the last connect
 let timer = null;
+let busy = 0;         // the app's requests in flight: the poll waits for them
 
 function carFetch(path, opts = {}) {
   return fetch(`http://${host}${path}`, {
@@ -29,7 +30,12 @@ function carFetch(path, opts = {}) {
     signal: AbortSignal.timeout(TIMEOUT_MS), ...opts,
   });
 }
-window.carFetch = carFetch;
+// The app's door to the car. A GIF upload can take longer than a /status poll is
+// allowed, and the car answers one request at a time, so the poll waits for these.
+window.carFetch = (path, opts) => {
+  busy++;
+  return carFetch(path, opts).finally(() => busy--);
+};
 
 function parseHost(text) {
   text = text.trim();
@@ -92,9 +98,11 @@ async function check(clicked) {
   } else {
     show(kind, { host });
   }
-  document.dispatchEvent(new CustomEvent('car', { detail: car }));
-  if (kind === 'on' || kind === 'off') timer = setTimeout(() => check(false), POLL_MS);
+  document.dispatchEvent(new CustomEvent('car', { detail: { host, status: car } }));
+  if (kind === 'on' || kind === 'off') later();
 }
+
+function later() { timer = setTimeout(() => (busy ? later() : check(false)), POLL_MS); }
 
 function connect(h, clicked) {
   gen++;

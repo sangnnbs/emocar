@@ -1,11 +1,19 @@
-// The WiFi web app. The car's starter page (app_page.h) sets window.EMOCAR_APP to the
-// folder this file came from and loads it, so the page runs on the car's own origin:
-// /status and /anim/<n> are plain same-origin fetches. The GIF → .qgif converter is
-// server/qgif compiled to WebAssembly (qgif.wasm), the same code as the PC server.
+// The WiFi web app: state cards + GIF editor. Two pages load it:
+// - The car's starter page (app_page.h) sets window.EMOCAR_APP to the folder this file
+//   came from, so the app runs on the car's own origin: /status and /anim/<n> are plain
+//   same-origin fetches, and this file builds the whole page and polls /status itself.
+// - The github.io Page (index.html) runs page.js first. page.js owns the connect box,
+//   polls /status and sends a 'car' event; window.carFetch reaches the car cross-origin.
+//   This file fills #app.
+// The GIF → .qgif converter is server/qgif compiled to WebAssembly (qgif.wasm), the same
+// code as the PC server.
 'use strict';
 (() => {
 
 const BASE = window.EMOCAR_APP || new URL('.', document.currentScript.src).href;
+const PAGE = typeof window.carFetch === 'function';
+const carFetch = PAGE ? window.carFetch : (path, opts) => fetch(path, { cache: 'no-store', ...opts });
+const slow = () => AbortSignal.timeout(60000);   // a slot is up to ~256 KB
 
 // Index = enum CarState in the firmware = the car's slot number. Append only.
 const STATES = [
@@ -17,6 +25,7 @@ const STATES = [
 const $ = id => document.getElementById(id);
 
 let car = null;            // last /status
+let gen = 0;               // Page: bumped when the Page switches cars; drops old answers
 let wasmReady = false;
 const players = [];        // one per state card
 const shownBytes = [];     // per slot: the size the card is showing, to spot changes
@@ -92,18 +101,25 @@ function player(canvas) {
 }
 
 // ---------------- page ----------------
-function buildPage() {
-  document.body.innerHTML = `
-<main>
-  <header><h1>emocar</h1><span id="lang"></span></header>
-  <div id="carline"><span id="dot"></span><span id="cartext" data-i18n="anim.looking"></span></div>
+const CARDS_HTML = `
   <div class="hint" id="wasmline" data-i18n="anim.loading_converter"></div>
 
   <h2 data-i18n="anim.on_car"></h2>
   <div class="states" id="states"></div>
-  <p class="hint" data-i18n="anim.tap_hint"></p>
-</main>
+  <p class="hint" data-i18n="anim.tap_hint"></p>`;
 
+function buildPage() {
+  if (PAGE) {
+    $('app').innerHTML = CARDS_HTML;
+  } else {
+    document.body.innerHTML = `
+<main>
+  <header><h1>emocar</h1><span id="lang"></span></header>
+  <div id="carline"><span id="dot"></span><span id="cartext" data-i18n="anim.looking"></span></div>
+  ${CARDS_HTML}
+</main>`;
+  }
+  document.body.insertAdjacentHTML('beforeend', `
 <div id="tune">
   <div id="tunebox">
     <div class="row"><b id="tname"></b>
@@ -138,7 +154,7 @@ function buildPage() {
       <span id="msg"></span>
     </div>
   </div>
-</div>`;
+</div>`);
 
   $('states').innerHTML = STATES.map((s, i) => `
     <div class="card" id="card${i}">
@@ -154,54 +170,83 @@ function buildPage() {
 }
 
 // ---------------- car ----------------
+function onStatus(st) {
+  if (!car || car.w !== st.w || car.h !== st.h) {
+    document.documentElement.style.setProperty('--oled-ar', `${st.w} / ${st.h}`);
+    $('kpanx').min = -2 * st.w; $('kpanx').max = 2 * st.w;
+    $('kpany').min = -2 * st.h; $('kpany').max = 2 * st.h;
+  }
+  car = st;
+  car.slots.forEach((sl, i) => {
+    if (!$('tag' + i)) return;
+    $('tag' + i).textContent = sl.file
+      ? tr('anim.frames_kb', { frames: sl.frames, kb: (sl.bytes / 1024).toFixed(1) })
+      : tr('anim.built_in');
+    $('card' + i).classList.toggle('live', String(car.state).toUpperCase() === STATES[i].name);
+    const size = sl.file ? sl.bytes : 0;
+    if (wasmReady && shownBytes[i] !== size) loadSlot(i);   // changed elsewhere (USB, another tab)
+  });
+}
+
+// Starter page: every 5 s. Page: only right after a Send; page.js polls the rest.
 async function poll() {
   try {
-    const r = await fetch('/status', { cache: 'no-store' });
+    const r = await carFetch('/status');
     if (!r.ok) throw new Error(r.status);
-    const first = !car;
-    car = await r.json();
-    if (first) {
-      document.documentElement.style.setProperty('--oled-ar', `${car.w} / ${car.h}`);
-      $('kpanx').min = -2 * car.w; $('kpanx').max = 2 * car.w;
-      $('kpany').min = -2 * car.h; $('kpany').max = 2 * car.h;
-    }
+    onStatus(await r.json());
+    if (PAGE) return;
     $('dot').classList.add('on');
     $('cartext').textContent = tr('anim.car_line',
                                   { host: location.hostname, fw: car.fw, state: car.state });
-    car.slots.forEach((sl, i) => {
-      if (!$('tag' + i)) return;
-      $('tag' + i).textContent = sl.file
-        ? tr('anim.frames_kb', { frames: sl.frames, kb: (sl.bytes / 1024).toFixed(1) })
-        : tr('anim.built_in');
-      $('card' + i).classList.toggle('live', String(car.state).toUpperCase() === STATES[i].name);
-      const size = sl.file ? sl.bytes : 0;
-      if (wasmReady && shownBytes[i] !== size) loadSlot(i);   // changed elsewhere (USB, another tab)
-    });
   } catch {
+    if (PAGE) return;
     $('dot').classList.remove('on');
     $('cartext').textContent = tr('anim.car_not_answering');
   }
 }
 
+// Page: the cards show one car. Another address empties them; a car that stops answering
+// keeps them (page.js shows it as not connected).
+let shownHost = null;
+function forget() {
+  gen++;
+  shownHost = null; car = null;
+  shownBytes.length = slotAnims.length = slotRaw.length = slotLoads.length = 0;
+  players.forEach(p => p.set(null));
+  $('tune').classList.remove('open');
+  $('app').hidden = true;
+}
+if (PAGE) document.addEventListener('car', e => {
+  const { host, status } = e.detail;
+  if (host !== shownHost) forget();
+  if (!status) return;
+  shownHost = host;
+  $('app').hidden = false;
+  onStatus(status);
+});
+
 const slotLoads = [];
 function loadSlot(i) {
   if (slotLoads[i]) return slotLoads[i];
+  const g = gen;
   const sl = car && car.slots[i];
   shownBytes[i] = sl && sl.file ? sl.bytes : 0;
   slotLoads[i] = (async () => {
     try {
-      const r = await fetch(`/anim/${i}`, { cache: 'no-store' });
+      const r = await carFetch(`/anim/${i}`, { signal: slow() });
       if (!r.ok) throw new Error(await r.text());
       const raw = new Uint8Array(await r.arrayBuffer());
       const a = qgifDecode(raw);
       if (a.error) throw new Error(a.error);
+      if (g !== gen) return;
       slotRaw[i] = raw;
       slotAnims[i] = a;
       players[i].set(a);
     } catch (e) {
+      if (g !== gen) return;
       shownBytes[i] = undefined;
       $('tag' + i).textContent = tr('anim.failed') + ': ' + e.message;
-    } finally { slotLoads[i] = null; }
+    } finally { if (g === gen) slotLoads[i] = null; }
   })();
   return slotLoads[i];
 }
@@ -352,8 +397,9 @@ function wireTune() {
     $('apply').disabled = true;
     setMsg(tr('anim.sending'));
     try {
-      const r = await fetch(`/anim/${sel}`, {
+      const r = await carFetch(`/anim/${sel}`, {
         method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: out,
+        signal: slow(),
       });
       if (!r.ok) throw new Error(await r.text());
       const j = await r.json();
@@ -368,19 +414,25 @@ function wireTune() {
 
 // ---------------- boot ----------------
 (async () => {
-  const css = document.createElement('link');
-  css.rel = 'stylesheet'; css.href = BASE + 'app.css';
-  document.head.appendChild(css);
-  try { await loadScript(BASE + 'i18n.js'); } catch { window.tr = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => (v && k in v ? v[k] : m)); window.i18nApply = () => {}; }
+  // The Page already has app.css + i18n.js, and i18n.js fills in the text on
+  // DOMContentLoaded, which comes after this deferred script has built the cards.
+  if (!PAGE) {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet'; css.href = BASE + 'app.css';
+    document.head.appendChild(css);
+    try { await loadScript(BASE + 'i18n.js'); } catch { window.tr = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => (v && k in v ? v[k] : m)); window.i18nApply = () => {}; }
+  }
   buildPage();
-  i18nApply();
-  await poll();
-  setInterval(poll, 5000);
+  if (!PAGE) {
+    i18nApply();
+    await poll();
+    setInterval(poll, 5000);
+  }
   try {
     await startWasm();
     wasmReady = true;
     $('wasmline').textContent = '';
-    if (car) for (let i = 0; i < car.slots.length && i < STATES.length; i++) await loadSlot(i);
+    for (let i = 0; car && i < car.slots.length && i < STATES.length; i++) await loadSlot(i);
   } catch (e) {
     $('wasmline').textContent = tr('anim.converter_failed', { err: e.message });
   }
