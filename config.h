@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 // ---------- version ----------
-// CI stamps the release tag with -DFW_VERSION=\"v0.4.0\"; a desk build says "dev".
+// CI stamps the release tag (release.yml: -DFW_VERSION="v0.4.0"); a desk build says "dev".
 #ifndef FW_VERSION
 #define FW_VERSION  "dev"
 #endif

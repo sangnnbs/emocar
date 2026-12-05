@@ -178,10 +178,18 @@ sequenceDiagram
 
 ### CI
 
-| Workflow | Today | To do |
-|---|---|---|
-| `pages.yml` | on push to `main` (app paths), release, dispatch: site root + `app/dev/` from `main` + `app/<tag>/` for every tag that has `web/app.js`; rebuilt whole each run | the Page at the root; `fw/<tag>/emocar.bin` for every release |
-| `release.yml` | on tag `v*`: builds the Go server, creates the release | firmware job: arduino-cli 1.5.1 + core 3.3.11 pinned, `~/.arduino15` cached, tag stamped as `FW_VERSION`, `WIFI_ENABLED=1` |
+| Workflow | What it does |
+|---|---|
+| `pages.yml` | on push to `main` (app paths), release published, dispatch: the Page at the site root + `app/dev/` from `main` + `app/<tag>/` for every tag that has `web/app.js` + `fw/<tag>/emocar.bin` for every published release from v0.4.0 on (`FW_FLOOR`); rebuilt whole each run |
+| `release.yml` | on tag `v*`: builds the firmware (arduino-cli 1.6.0, core 3.3.11, U8g2 2.36.19 pinned; `WIFI_ENABLED=1`, the tag as `FW_VERSION`) and the Go server (Linux x64/ARM64, Windows x64), opens a **draft** release with the files. By dispatch: builds only, version `dev` |
+
+Release steps: push the tag → check the draft, write the notes → publish. Publishing starts
+`pages.yml`, which puts the firmware where the Page can fetch it.
+
+- No `~/.arduino15` cache: a tag's run can only read its own tag's cache (or `main`'s), and
+  releases are months apart, so it would never be hit. The install is paid on each release.
+- The version flag is `-DFW_VERSION="v0.4.0"` inside `compiler.cpp.extra_flags`; with
+  backslashes before the quotes the compile fails (`stray '\' in program`).
 
 ## Features and steps
 
