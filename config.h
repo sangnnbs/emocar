@@ -11,7 +11,7 @@
 #ifndef FW_VERSION
 #define FW_VERSION  "dev"
 #endif
-#define API_VERSION 2         // bump when the WiFi API (net.cpp) changes shape; 2 = /cfg + /telem
+#define API_VERSION 2         // bump when the WiFi API (net.cpp) changes shape
 
 // ---------- I2C bus ----------
 #define PIN_SDA     8

@@ -171,7 +171,7 @@ function onStatus(st) {
   car = st;
   carUp = true;
   liveState = String(st.state).toUpperCase();
-  if (!cfg) loadCfg();                 // before the faces: it is small, they are not
+  if (!cfg) loadCfg();
   car.slots.forEach((sl, i) => {
     if (i < STATES.length && wasmReady && shownKey[i] !== slotKey(sl)) loadSlot(i);   // changed elsewhere (USB, another tab)
   });
@@ -252,10 +252,9 @@ function loadSlot(i) {
 }
 
 // ---------------- states + settings ----------------
-// The states as a user tunes them. The car's /cfg speaks config.h names; the page shows
-// only words. Per control: get(c) reads its value from the {name: value} map, set(v, c)
-// returns the names it changes. adv rows are plain numbers: lo/hi are the car's own limits
-// in the shown unit, scale turns the shown unit into the car's (s → ms).
+// The car's /cfg speaks config.h names; the page shows only words. Per control: get(c)
+// reads its value, set(v, c) returns the names it changes. adv rows: lo/hi are the car's
+// limits in the shown unit, scale turns that unit into the car's (s → ms).
 const ORDER = [0, 2, 3, 1];            // shown Normal, Dizzy, Happy, Fast; the number is the slot
 const TELEM_MS = 250;
 const nice = i => STATES[i].name[0] + STATES[i].name.slice(1).toLowerCase();
@@ -352,18 +351,18 @@ const SETTINGS = {
 const WHOLE = /_MS$|_SWINGS$/;         // the car refuses a fraction in these
 
 const wideMq = matchMedia('(min-width: 860px)');
-let wide = wideMq.matches;             // list + detail; else one card per state
-let openSlot = null;                        // the slot whose settings are open; wide always has one
-let dplayer = null;                    // wide: the detail's big preview
+let wide = wideMq.matches;
+let openSlot = null;                   // the slot whose settings are open; wide always has one
+let dplayer = null;
 let cfg = null;                        // GET /cfg: {cur, def}, config.h name → number
 let cfgFailed = false, cfgLoading = null;
 let draft = {};                        // changed, not applied: config.h name → number
-let advBad = {};                       // Advanced boxes holding no number
+let advBad = {};
 const advOpen = {};
-let note = null;                       // {text, cls} under the open settings, until the next change
+let note = null;
 let sending = false;
-let carUp = false;                     // the last request to the car was answered
-let liveState = '';                    // the state the car shows, from /status or /telem
+let carUp = false;
+let liveState = '';
 const slotErr = [];
 
 const setOf = i => (i === null ? null : SETTINGS[STATES[i].name] || null);
@@ -436,7 +435,6 @@ function panelHTML(i) {
     </div>`;
 }
 
-// The frame: built again only when the layout flips between wide and narrow.
 function buildStates() {
   players.forEach(p => p && p.set(null));
   if (wide && openSlot === null) openSlot = 2;
@@ -468,7 +466,6 @@ function buildStates() {
   renderSel();
 }
 
-// The open state's settings, drawn from scratch: another state picked, or /cfg just arrived.
 function renderSel() {
   advBad = {}; note = null;
   if (dplayer) dplayer.set(null);
@@ -500,7 +497,6 @@ function renderSel() {
   syncStates(); syncPanel(); telemRun();
 }
 
-// What the list shows per state: showing now / on / off, and the switches.
 function syncStates() {
   const isOn = i => !!cfg && !!cfg.cur[setOf(i).on];
   STATES.forEach((s, i) => {
@@ -529,7 +525,6 @@ function problem(s, c) {
   return s.check ? s.check(c) : '';
 }
 
-// Controls, Advanced boxes and the footer, from the car's values plus the draft.
 function syncPanel() {
   const s = setOf(openSlot);
   if (!s || !cfg || !$('pst')) return;
@@ -605,9 +600,8 @@ function loadCfg() {
   })();
 }
 
-// The live meters: /telem a few times a second, only while someone can see them. A car
-// that stops answering ends the loop; the next good /status starts it again. The car answers
-// one request at a time, so the meters also wait while a face is being fetched.
+// A car that stops answering ends the loop; the next good /status starts it again. The car
+// answers one request at a time, so the meters also wait while a face is being fetched.
 let telemLoop = false;
 const telemWanted = () => carUp && !!cfg && !!setOf(openSlot) && !document.hidden &&
                           !$('tune').classList.contains('open') && !!$('livebox') &&
@@ -686,7 +680,6 @@ function wireStates() {
   wideMq.onchange = () => { wide = wideMq.matches; buildStates(); };
   document.addEventListener('visibilitychange', telemRun);
 
-  // ⓘ: a tap or the pointer opens the explanation, anything else closes it.
   document.body.insertAdjacentHTML('beforeend', '<div id="tip" hidden></div>');
   let tipOn = null;
   const tip = el => {
