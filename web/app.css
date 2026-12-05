@@ -19,6 +19,8 @@ h2 { font-size: 12px; font-weight: 600; margin: 24px 0 10px; color: var(--dim);
        background: var(--bad); margin-right: 6px; }
 #dot.on { background: var(--ok); }
 #dot.wait { background: var(--dim); }
+#forget { margin-left: 8px; padding: 0; background: none; border: 0; color: var(--accent);
+          cursor: pointer; }
 
 #connect { display: flex; align-items: center; gap: 8px; margin: 12px 0; max-width: 460px; }
 #addr { flex: 1; min-width: 0; background: var(--bg); color: var(--text); font: inherit;
