@@ -11,7 +11,7 @@
 #ifndef FW_VERSION
 #define FW_VERSION  "dev"
 #endif
-#define API_VERSION 3         // bump when the WiFi API (net.cpp) changes shape
+#define API_VERSION 4         // bump when the WiFi API (net.cpp) changes shape
 
 // ---------- I2C bus ----------
 #define PIN_SDA     8
@@ -105,7 +105,8 @@
 // ---------- USB animation upload ----------
 #define ANIM_PATH_FMT   "/anim%d.qgif"  // one slot file per CarState
 #define ANIM_TMP_PATH   "/anim.tmp"     // upload target, renamed over the slot after validation
-#define ANIM_MAX_FRAMES 255
+#define QGIF_MAX_FRAMES 255             // the .qgif format limit; a file up to this plays
+#define ANIM_MAX_FRAMES 150             // upload limit: 4 slots + the tmp file fit the 896 KB LittleFS
 #define ANIM_MAX_BYTES  (11UL + 2 * ANIM_MAX_FRAMES + (uint32_t)DISP_FRAME_BYTES * ANIM_MAX_FRAMES)
 #define SER_IO_TIMEOUT_MS 3000          // per-byte deadline during a transfer
 #define CMD_LINE_MAX      640           // longest command line accepted (CFG SET of every field)

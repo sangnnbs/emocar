@@ -38,7 +38,8 @@ code-drawn placeholder face from `anim_data.h` (PROGMEM) is shown instead. Anima
 The car stores only the four active animations; the GIF library stays on the PC.
 Uploaded animations survive power cycles and firmware reflashes (LittleFS is its own
 partition). File frames stream from flash 1 KB at a time, so size is bounded by the
-partition (~1.5 MB), not RAM; ≤ 255 frames per animation.
+partition (896 KB, see `partitions.csv`), not RAM. An upload is capped at 150 frames so four
+slots and the upload's temp file fit; a file up to the format's 255 frames still plays.
 
 `mkanim.py` (no args) only regenerates the placeholder `anim_data.h` now.
 
