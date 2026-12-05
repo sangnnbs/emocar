@@ -96,6 +96,20 @@ opens hotspot `emocar-xxxx` (password `emocar-setup`); join it, pick the home Wi
 page at `http://192.168.4.1`, and the OLED shows the car's IP. The car saves that WiFi and
 rejoins it at every boot; if it can't within 15 s, the hotspot opens again.
 
+Firmware over WiFi (a WiFi build on a car that already runs one): send the app `.bin` as the
+raw body, then ask for `/status` once.
+
+```text
+curl --data-binary @emocar.ino.bin http://emocar-xxxx.local/update
+curl http://emocar-xxxx.local/status
+```
+
+The car writes the spare firmware slot, checks the image and restarts into it; GIFs, state
+settings and the saved WiFi stay. The new firmware is on trial until the car answers that
+`/status`: a reset before then — a crash at boot, or a power cycle — brings the previous
+firmware back. A file that is not an app firmware (the `_full.bin`, a cut-off download) is
+refused and nothing changes. A browser may send an update only from the Page.
+
 Each car gets a printed sticker, `qr/emocar-xxxx.svg`: the QR (`WIFI:T:WPA;S:emocar-xxxx;P:emocar-setup;;`,
 made with `qrencode -t SVG -l M -m 2 --svg-path`), the name, the password and the setup address.
 

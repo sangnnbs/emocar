@@ -11,7 +11,7 @@
 #ifndef FW_VERSION
 #define FW_VERSION  "dev"
 #endif
-#define API_VERSION 4         // bump when the WiFi API (net.cpp) changes shape
+#define API_VERSION 5         // bump when the WiFi API (net.cpp) changes shape
 
 // ---------- I2C bus ----------
 #define PIN_SDA     8
@@ -68,6 +68,10 @@
 #define WIFI_DONE_MS     5000   // hotspot stays up this long so the page can show the IP
 #define WIFI_IP_SHOW_MS  5000   // how long a WiFi message stays on the OLED
 #define WIFI_FORGET_MS   500    // POST /wifi/forget: the reply gets this long to leave first
+// POST /update: firmware over WiFi. A browser may send it only from the Page (a fork of the
+// Page puts its own address here); a client that sends no Origin, such as curl, is let in.
+#define UPDATE_ORIGIN    "https://sangnnbs.github.io"
+#define UPDATE_REBOOT_MS 1000   // the reply gets this long to leave before the reboot
 
 // ---------- gyro sampling ----------
 #define SAMPLE_US   5000      // 10000, 5000, 2500 or 1250 (the gyro's own ODR)
