@@ -355,7 +355,11 @@ the router gives the same result without either problem.
 2. `MDNS.begin` — built (E1); `emocar-5674.local` resolves from the PC.
 3. `/cfg` and `/telem` routes — built (E4): `/cfg` is the WiFi twin of the USB `CFG`
    command, `/telem` one snapshot for the live meters.
-4. The `#car=<ip>` link on the setup page's Done screen.
+4. The `#car=<ip>` link on the setup page's Done screen — built (E5). The button stays grey
+   until the device has internet again: the hotspot stays up 5 s, then the device needs a
+   moment to rejoin its own WiFi.
+5. `POST /wifi/forget` — built (E5): the Page's Forget WiFi. The car clears the saved WiFi
+   and opens the setup hotspot again, so setup can be redone without the router going away.
 
 ## Animation player
 

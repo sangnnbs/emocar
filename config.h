@@ -11,7 +11,7 @@
 #ifndef FW_VERSION
 #define FW_VERSION  "dev"
 #endif
-#define API_VERSION 2         // bump when the WiFi API (net.cpp) changes shape
+#define API_VERSION 3         // bump when the WiFi API (net.cpp) changes shape
 
 // ---------- I2C bus ----------
 #define PIN_SDA     8
@@ -67,6 +67,7 @@
 #define WIFI_JOIN_MS     15000  // give up on a WiFi (saved, or typed on the setup page) after this
 #define WIFI_DONE_MS     5000   // hotspot stays up this long so the page can show the IP
 #define WIFI_IP_SHOW_MS  5000   // how long a WiFi message stays on the OLED
+#define WIFI_FORGET_MS   500    // POST /wifi/forget: the reply gets this long to leave first
 
 // ---------- gyro sampling ----------
 #define SAMPLE_US   5000      // 10000, 5000, 2500 or 1250 (the gyro's own ODR)

@@ -82,6 +82,7 @@ The touch transitions come with feature D.
 | CORS + `OPTIONS` | built | `Access-Control-Allow-Origin` on every API route, preflight for POST |
 | `GET`/`POST /cfg` | built | WiFi twin of the USB `CFG` command: `GET` → `{cur, def}`; `POST` a `NAME=value …` text body = `CFG SET` (the Page's state settings) |
 | `GET /telem` | built | one snapshot of what the states read — state, hand, rms, roll, swings, spin — polled for the settings' live meters. No stream: `/dashboard` keeps the USB `TELEM` |
+| `POST /wifi/forget` | built | clears the saved WiFi, answers, then opens the setup hotspot — no reboot (the Page's Forget WiFi) |
 | `POST /update` | to do | firmware into the spare app slot via `Update` → reboot |
 
 ### The Page
