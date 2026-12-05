@@ -70,7 +70,9 @@
 #define WIFI_FORGET_MS   500    // POST /wifi/forget: the reply gets this long to leave first
 // POST /update: firmware over WiFi. A browser may send it only from the Page (a fork of the
 // Page puts its own address here); a client that sends no Origin, such as curl, is let in.
+#ifndef UPDATE_ORIGIN
 #define UPDATE_ORIGIN    "https://sangnnbs.github.io"
+#endif
 #define UPDATE_REBOOT_MS 1000   // the reply gets this long to leave before the reboot
 
 // ---------- gyro sampling ----------

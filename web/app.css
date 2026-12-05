@@ -26,6 +26,10 @@ h2 { font-size: 12px; font-weight: 600; margin: 24px 0 10px; color: var(--dim);
 #addr { flex: 1; min-width: 0; background: var(--bg); color: var(--text); font: inherit;
         border: 1px solid var(--edge); border-radius: 6px; padding: 6px 10px; }
 #addr:focus { border-color: var(--accent); outline: none; }
+#fwrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#fwsel { min-width: 0; max-width: 100%; }
+#fwmsg { font-size: 13px; color: var(--dim); }
+#fwmsg.ok { color: var(--ok); } #fwmsg.bad { color: var(--bad); }
 .info { display: inline-flex; align-items: center; justify-content: center; flex: none;
         width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--dim);
         color: var(--dim); font: italic 600 11px/1 Georgia, serif; cursor: help; user-select: none; }
