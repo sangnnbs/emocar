@@ -11,7 +11,9 @@
 #include <stddef.h>
 #include "config.h"
 
-#define CFG_PATH     "/cfg.bin"
+class Print;
+
+#define CFG_PATH    "/cfg.bin"
 #define CFG_TMP_PATH "/cfg.tmp"
 
 // motion.cpp remembers this many swings per axis, so SHAKE_SWINGS can't ask for more.
@@ -53,5 +55,6 @@ void cfgLoad();                       // at boot, after LittleFS; defaults if no
 // first, then applied and saved. On false, err says why and nothing changed.
 bool cfgSet(char *args, char *err, size_t errLen);
 void cfgReset();                      // back to the defaults, saved file removed
-void cfgPrintJson();                  // {"cur":{NAME:value,...},"def":{...}} on Serial, no newline
+// {"cur":{NAME:value,...},"def":{...}}, no newline: to Serial (CFG) or a WiFi reply (/cfg).
+void cfgPrintJson(Print &out);
 bool cfgAnyState(const MotionCfg &c); // any state besides NORMAL on = the gyro is needed

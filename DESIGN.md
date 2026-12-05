@@ -324,8 +324,8 @@ Chrome                                         emocar
  │ POST /anim/2 (.qgif) ───────────────────────▶ │ /anim.tmp → check → rename → plays
  │ ◀── 200 → card updated
  │
- │ /configs  : GET/POST /cfg ──────────────────▶ │ WiFi twin of USB CFG
- │ /dashboard: GET /telem (live gyro) ─────────▶ │ WiFi twin of USB TELEM
+ │ settings  : GET/POST /cfg ──────────────────▶ │ WiFi twin of USB CFG
+ │ meters    : GET /telem, ~4 a second ───────▶ │ one snapshot of the motion values
  │
  │ every ~3 s: GET /status → dot stays ●, or turns ○ not connected
 ```
@@ -353,7 +353,8 @@ the router gives the same result without either problem.
 
 1. CORS headers on every reply, and a 204 to `OPTIONS` — built (E1, 2026-11-29).
 2. `MDNS.begin` — built (E1); `emocar-5674.local` resolves from the PC.
-3. `/cfg` and `/telem` routes — the WiFi twins of the USB `CFG` and `TELEM` commands.
+3. `/cfg` and `/telem` routes — built (E4): `/cfg` is the WiFi twin of the USB `CFG`
+   command, `/telem` one snapshot for the live meters.
 4. The `#car=<ip>` link on the setup page's Done screen.
 
 ## Animation player

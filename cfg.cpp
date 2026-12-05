@@ -139,19 +139,19 @@ void cfgReset() {
   LittleFS.remove(CFG_PATH);
 }
 
-static void printBlock(const MotionCfg &c) {
-  Serial.print('{');
+static void printBlock(Print &out, const MotionCfg &c) {
+  out.print('{');
   for (int i = 0; i < NFIELDS; i++)
-    Serial.printf("%s\"%s\":%g", i ? "," : "", FIELDS[i].name, get(c, FIELDS[i]));
-  Serial.print('}');
+    out.printf("%s\"%s\":%g", i ? "," : "", FIELDS[i].name, get(c, FIELDS[i]));
+  out.print('}');
 }
 
-void cfgPrintJson() {
-  Serial.print("{\"cur\":");
-  printBlock(cfg);
-  Serial.print(",\"def\":");
-  printBlock(CFG_DEFAULTS);
-  Serial.print('}');
+void cfgPrintJson(Print &out) {
+  out.print("{\"cur\":");
+  printBlock(out, cfg);
+  out.print(",\"def\":");
+  printBlock(out, CFG_DEFAULTS);
+  out.print('}');
 }
 
 bool cfgAnyState(const MotionCfg &c) { return c.stateFast || c.stateDizzy || c.stateHappy; }

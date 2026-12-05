@@ -120,7 +120,7 @@ static void handleCfg(char *args) {
     if (!cfgSet(args + 4, err, sizeof err)) { replyErr(err); return; }
   } else if (*args) { replyErr("CFG takes nothing, SET or RESET"); return; }
   Serial.print("OK ");
-  cfgPrintJson();
+  cfgPrintJson(Serial);
   Serial.print('\n');
 }
 

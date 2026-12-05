@@ -80,8 +80,8 @@ The touch transitions come with feature D.
 | `GET /anim/<n>` | built | raw `.qgif` of slot n (the built-in GIF if the slot has no file) |
 | `POST /anim/<n>` | built | raw body streamed to `/anim.tmp` → check → rename → plays |
 | CORS + `OPTIONS` | built | `Access-Control-Allow-Origin` on every API route, preflight for POST |
-| `GET`/`POST /cfg` | to do | WiFi twin of the USB `CFG` command (the Page's state settings) |
-| `GET /telem` | to do | WiFi twin of the USB `TELEM` stream (the settings' live meters) |
+| `GET`/`POST /cfg` | built | WiFi twin of the USB `CFG` command: `GET` → `{cur, def}`; `POST` a `NAME=value …` text body = `CFG SET` (the Page's state settings) |
+| `GET /telem` | built | one snapshot of what the states read — state, hand, rms, roll, swings, spin — polled for the settings' live meters. No stream: `/dashboard` keeps the USB `TELEM` |
 | `POST /update` | to do | firmware into the spare app slot via `Update` → reboot |
 
 ### The Page
@@ -104,8 +104,8 @@ OTA needs two app slots, so each firmware must fit one. Measured 2026-11-07 (cor
 linker map): the WiFi build is **1,226,835 B = 94% of the default 1.25 MB slot**; WiFi off
 is 496,662 B. ~650 KB of it is the precompiled WiFi/lwIP/WPA stack — our own code is ~110 KB
 (built-in GIFs 77 KB). E1 (mDNS + CORS) took it to **1,265,611 B = 96%** on 2026-11-29;
-mDNS alone is ~38 KB. With the rest of this plan the build is estimated at 1.25–1.28 MB, so
-the default layout most likely won't fit and C1 will switch to:
+mDNS alone is ~38 KB. E4's `/cfg` + `/telem` routes: 1,267,207 B. With the rest of this
+plan the build is estimated at 1.25–1.28 MB, so the default layout most likely won't fit and C1 will switch to:
 
 | Partition | Offset | Size | Holds |
 |---|---|---|---|
