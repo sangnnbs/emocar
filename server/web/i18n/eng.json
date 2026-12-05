@@ -55,6 +55,7 @@
   "anim.name_frames_kb": "{name} · {frames} frames · {kb} KB",
   "anim.sending": "sending…",
   "anim.not_gif": "{name} is not a GIF or .qgif",
+  "anim.too_long": "{frames} frames — the car holds up to {max} per face",
 
   "configs.title": "emocar configs",
   "configs.subtitle": "· state conditions",

@@ -21,7 +21,7 @@ static int      cur = -1;                // slot being played, -1 = text screen
 static bool     curFromFile;
 static File     curFile;
 static QgifInfo curInfo;
-static uint16_t delays[ANIM_MAX_FRAMES]; // delay table of the current file animation
+static uint16_t delays[QGIF_MAX_FRAMES]; // delay table of the current file animation
 static uint16_t frame;                   // next frame to draw
 static uint32_t nextAt;                  // millis() at which to draw it
 
@@ -49,7 +49,7 @@ bool qgifParse(const uint8_t *hdr, uint32_t fileLen, QgifInfo &out) {
   }
   out.frames = n;
   out.dataOff = out.headerLen + 2u * n;
-  return n > 0 && n <= ANIM_MAX_FRAMES && w == DISP_W && h == DISP_H && fmt == DISP_FORMAT &&
+  return n > 0 && n <= QGIF_MAX_FRAMES && w == DISP_W && h == DISP_H && fmt == DISP_FORMAT &&
          fileLen == out.dataOff + (uint32_t)DISP_FRAME_BYTES * n;
 }
 

@@ -770,7 +770,9 @@ function convertNow() {
   tplayer.set(a);
   $('tinfo').textContent = tr('anim.name_frames_kb',
     { name: srcName, frames: r.frames, kb: (out.length / 1024).toFixed(1) });
-  $('apply').disabled = !dirty;
+  const max = car.maxFrames || 255, tooLong = r.frames > max;
+  if (tooLong) setMsg(tr('anim.too_long', { frames: r.frames, max }), 'bad');
+  $('apply').disabled = !dirty || tooLong;
   console.log(`qgif convert ${Math.round(performance.now() - t0)} ms`);
 }
 

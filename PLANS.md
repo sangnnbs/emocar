@@ -75,7 +75,7 @@ The touch transitions come with feature D.
 | Route | Status | Does |
 |---|---|---|
 | `GET /` | built | starter page: loads `app/<FW_VERSION>/` from Pages (any browser, same origin) |
-| `GET /status` | built | fw version, API version, display w/h/format, state, slots `[{frames, bytes, rev}]` (`rev` changes on every upload) |
+| `GET /status` | built | fw version, API version, display w/h/format, `maxFrames`, state, slots `[{frames, bytes, rev}]` (`rev` changes on every upload) |
 | `GET /anim/<n>` | built | raw `.qgif` of slot n (the built-in GIF if the slot has no file) |
 | `POST /anim/<n>` | built | raw body streamed to `/anim.tmp` → check → rename → plays |
 | CORS + `OPTIONS` | built | `Access-Control-Allow-Origin` on every API route, preflight for POST |
@@ -96,14 +96,13 @@ The touch transitions come with feature D.
   GIF storage anywhere — the car keeps only the converted `.qgif`.
 - An https page is a secure context, so `crypto.subtle` is available.
 
-### Flash layout — decided in C1
+### Flash layout — `partitions.csv` (C1, 2026-12-05)
 
-OTA needs two app slots, so each firmware must fit one. Measured 2026-11-07 (core 3.3.11,
-linker map): the WiFi build is **1,226,835 B = 94% of the default 1.25 MB slot**; WiFi off
-is 496,662 B. ~650 KB of it is the precompiled WiFi/lwIP/WPA stack — our own code is ~110 KB
-(built-in GIFs 77 KB). E1 (mDNS + CORS) took it to **1,265,611 B = 96%** on 2026-11-29;
-mDNS alone is ~38 KB. E4's `/cfg` + `/telem` routes: 1,267,207 B. With the rest of this
-plan the build is estimated at 1.25–1.28 MB, so the default layout most likely won't fit and C1 will switch to:
+OTA needs two app slots, so each firmware must fit one. The default layout's slot is
+1.25 MB (1,310,720 B) and the WiFi build reached 1,268,963 B = 97% of it at E5, with
+`/update`, the touch pad and the clock still to come. ~650 KB of the build is the precompiled
+WiFi/lwIP/WPA stack — our own code is ~110 KB (built-in GIFs 77 KB); mDNS alone is ~38 KB.
+So the sketch folder carries its own table, which arduino-cli picks up by itself:
 
 | Partition | Offset | Size | Holds |
 |---|---|---|---|
@@ -114,12 +113,17 @@ plan the build is estimated at 1.25–1.28 MB, so the default layout most likely
 | spiffs | 0x310000 | 896 KB | LittleFS: GIFs, `cfg.bin` |
 | coredump | 0x3F0000 | 64 KB | |
 
-- Flashed **once over USB** before the port is hidden. It wipes LittleFS — GIFs get pushed again.
+Measured with this table: WiFi build **1,268,897 B = 80% of the 1.5 MB slot** (1,572,864 B),
+WiFi off 497,224 B.
+
+- Flashed **once over USB** before the port is hidden. A car that had the default layout
+  loses its GIFs and state settings on that flash (LittleFS moves); `nvs` does not move.
 - **Never changed after the first car ships**: OTA can't rewrite the partition table.
-- **896 KB is short for worst-case GIFs:** 4 full slots (255 frames, ~256 KB each) +
-  `/anim.tmp` ≈ 1.3 MB, so this layout needs a frame cap (~150).
-- Ways to shrink instead, if wanted: GIF compression (QGIF v3), fewer built-in GIFs, no mDNS,
-  gzipped setup page. A custom IDF build was rejected as too heavy.
+- **Uploads are capped at 150 frames** (`ANIM_MAX_FRAMES`): 4 slots + `/anim.tmp` at 150
+  frames = 770 KB of the 896 KB. `/status` reports it as `maxFrames` and the Page refuses a
+  longer GIF before sending. A file up to the format's 255 frames still plays, so a car
+  left on the default layout keeps its faces.
+- Ways to lift the cap, if wanted: GIF compression (QGIF v3), fewer built-in GIFs.
 
 ### Firmware updates — the browser carries the file
 
@@ -217,7 +221,7 @@ server already covers USB for development.
 **Needs:** C1 after the WiFi code is near its final size (E1, E4) and before a car ships
 with USB hidden. C4 needs E2.
 
-1. [ ] Measure the real WiFi build → keep the default layout, or switch to `partitions.csv`
+1. [x] Measure the real WiFi build → keep the default layout, or switch to `partitions.csv`
    (USB flash once, GIFs pushed again, frame cap)
 2. [ ] `POST /update` + rollback check → curl a `.bin`; a broken `.bin` rolls back
 3. [ ] CI firmware job + `fw/<tag>/emocar.bin` mirrored to Pages

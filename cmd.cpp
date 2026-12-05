@@ -14,10 +14,10 @@ static void replyErr(const char *msg) { Serial.printf("ERR %s\n", msg); }
 int statusJson(char *body, size_t n) {
   int len = snprintf(body, n,
                      "{\"fw\":\"%s\",\"api\":%d,\"state\":\"%s\",\"heap\":%lu,\"uptime\":%lu,"
-                     "\"profile\":\"%s\",\"w\":%d,\"h\":%d,\"format\":\"%s\",\"slots\":[",
+                     "\"profile\":\"%s\",\"w\":%d,\"h\":%d,\"format\":\"%s\",\"maxFrames\":%d,\"slots\":[",
                      FW_VERSION, API_VERSION, carStateName(motionGet().state),
                      (unsigned long)ESP.getFreeHeap(), (unsigned long)(millis() / 1000),
-                     DISP_PROFILE, DISP_W, DISP_H, dispFormatName());
+                     DISP_PROFILE, DISP_W, DISP_H, dispFormatName(), ANIM_MAX_FRAMES);
   for (int i = 0; i < CAR_STATE_COUNT; i++) {
     uint16_t frames; uint32_t bytes;
     bool file = animSlotInfo(i, frames, bytes);
