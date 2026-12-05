@@ -1,4 +1,4 @@
-// The WiFi web app: state cards + GIF editor. Two pages load it:
+// The WiFi web app: the states, their settings and the GIF editor. Two pages load it:
 // - The car's starter page (app_page.h) sets window.EMOCAR_APP to the folder this file
 //   came from, so the app runs on the car's own origin: /status and /anim/<n> are plain
 //   same-origin fetches, and this file builds the whole page and polls /status itself.
@@ -17,10 +17,10 @@ const slow = () => AbortSignal.timeout(60000);   // a slot is up to ~256 KB
 
 // Index = enum CarState in the firmware = the car's slot number. Append only.
 const STATES = [
-  { name: 'NORMAL', emoji: '\u{1F642}' },
-  { name: 'FAST',   emoji: '\u{1F62E}' },
-  { name: 'DIZZY',  emoji: '\u{1F974}' },
-  { name: 'HAPPY',  emoji: '\u{1F970}' },
+  { name: 'NORMAL', tip: 'set.tip_normal' },
+  { name: 'FAST',   tip: 'set.tip_fast' },
+  { name: 'DIZZY',  tip: 'set.tip_dizzy' },
+  { name: 'HAPPY',  tip: 'set.tip_happy' },
 ];
 const $ = id => document.getElementById(id);
 
@@ -104,9 +104,8 @@ function player(canvas) {
 const CARDS_HTML = `
   <div class="hint" id="wasmline" data-i18n="anim.loading_converter"></div>
 
-  <h2 data-i18n="anim.on_car"></h2>
-  <div class="states" id="states"></div>
-  <p class="hint" data-i18n="anim.tap_hint"></p>`;
+  <h2 data-i18n="set.states"></h2>
+  <div class="states" id="states"></div>`;
 
 function buildPage() {
   if (PAGE) {
@@ -156,16 +155,8 @@ function buildPage() {
   </div>
 </div>`);
 
-  $('states').innerHTML = STATES.map((s, i) => `
-    <div class="card" id="card${i}">
-      <h3>${s.emoji} ${s.name}</h3>
-      <div class="oled"><canvas id="cv${i}"></canvas></div>
-      <div class="tag" id="tag${i}">–</div>
-    </div>`).join('');
-  STATES.forEach((_, i) => {
-    players[i] = player($('cv' + i));
-    $('card' + i).onclick = () => openTune(i);
-  });
+  buildStates();
+  wireStates();
   wireTune();
 }
 
@@ -176,15 +167,16 @@ function onStatus(st) {
     $('kpanx').min = -2 * st.w; $('kpanx').max = 2 * st.w;
     $('kpany').min = -2 * st.h; $('kpany').max = 2 * st.h;
   }
+  const first = !car;
   car = st;
+  carUp = true;
+  liveState = String(st.state).toUpperCase();
+  if (!cfg) loadCfg();
   car.slots.forEach((sl, i) => {
-    if (!$('tag' + i)) return;
-    $('tag' + i).textContent = sl.file
-      ? tr('anim.frames_kb', { frames: sl.frames, kb: (sl.bytes / 1024).toFixed(1) })
-      : tr('anim.built_in');
-    $('card' + i).classList.toggle('live', String(car.state).toUpperCase() === STATES[i].name);
-    if (wasmReady && shownKey[i] !== slotKey(sl)) loadSlot(i);   // changed elsewhere (USB, another tab)
+    if (i < STATES.length && wasmReady && shownKey[i] !== slotKey(sl)) loadSlot(i);   // changed elsewhere (USB, another tab)
   });
+  if (first) renderSel(); else syncStates();
+  telemRun();
 }
 
 function slotKey(sl) { return `${sl.file ? sl.bytes : 0}:${sl.rev}`; }
@@ -202,6 +194,7 @@ async function poll() {
   } catch {
     if (PAGE) return;
     $('dot').classList.remove('on');
+    carUp = false;
     $('cartext').textContent = tr('anim.car_not_answering');
   }
 }
@@ -212,15 +205,18 @@ let shownHost = null;
 function forget() {
   gen++;
   shownHost = null; car = null;
-  shownKey.length = slotAnims.length = slotRaw.length = slotLoads.length = 0;
+  shownKey.length = slotAnims.length = slotRaw.length = slotLoads.length = slotErr.length = 0;
+  cfg = null; cfgFailed = false; cfgLoading = null;
+  draft = {}; sending = false; carUp = false; liveState = '';
   players.forEach(p => p.set(null));
   $('tune').classList.remove('open');
   $('app').hidden = true;
+  renderSel();
 }
 if (PAGE) document.addEventListener('car', e => {
   const { host, status } = e.detail;
   if (host !== shownHost) forget();
-  if (!status) return;
+  if (!status) { carUp = false; return; }
   shownHost = host;
   $('app').hidden = false;
   onStatus(status);
@@ -242,14 +238,469 @@ function loadSlot(i) {
       if (g !== gen) return;
       slotRaw[i] = raw;
       slotAnims[i] = a;
+      slotErr[i] = false;
       players[i].set(a);
+      if (i === openSlot && dplayer) dplayer.set(a);
     } catch (e) {
       if (g !== gen) return;
       shownKey[i] = undefined;
-      $('tag' + i).textContent = tr('anim.failed') + ': ' + e.message;
-    } finally { if (g === gen) slotLoads[i] = null; }
+      slotErr[i] = true;
+      console.warn(`slot ${i}:`, e.message);
+    } finally { if (g === gen) { slotLoads[i] = null; telemRun(); } }
   })();
   return slotLoads[i];
+}
+
+// ---------------- states + settings ----------------
+// The car's /cfg speaks config.h names; the page shows only words. Per control: get(c)
+// reads its value, set(v, c) returns the names it changes. adv rows: lo/hi are the car's
+// limits in the shown unit, scale turns that unit into the car's (s → ms).
+const ORDER = [0, 2, 3, 1];            // shown Normal, Dizzy, Happy, Fast; the number is the slot
+const TELEM_MS = 250;
+const nice = i => STATES[i].name[0] + STATES[i].name.slice(1).toLowerCase();
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const word = (v, a, b, keys) => tr(keys[v <= a ? 0 : v <= b ? 1 : 2]);
+const adv = (key, label, unit, step, lo, hi, scale = 1) => ({ key, label, unit, step, lo, hi, scale });
+const below = (c, lowKey, lowLabel, highKey, highLabel, unit) => c[lowKey] < c[highKey] ? ''
+  : tr('set.err_below', { a: tr(lowLabel), b: tr(highLabel), v: `${c[highKey]}${unit}` });
+
+const SETTINGS = {
+  DIZZY: {
+    on: 'STATE_DIZZY', hint: 'set.live_dizzy', meters: ['set.m_shakes', 'set.g_spinning'],
+    live: (t, c) => [
+      [`${Math.max(...t.swings)} / ${c.SHAKE_SWINGS}`, Math.max(...t.swings) / c.SHAKE_SWINGS],
+      [`${(t.spin / 1000).toFixed(1)} / ${c.SPIN_HOLD_MS / 1000} s`, t.spin / c.SPIN_HOLD_MS],
+    ],
+    groups: [
+      ['set.g_shaking', [
+        { id: 'hard', label: 'set.how_hard', tip: 'set.how_hard_tip', min: 250, max: 700, step: 25,
+          ends: ['set.gentle', 'set.hard'],
+          get: c => c.SHAKE_DPS, set: v => ({ SHAKE_DPS: v, SHAKE_REARM_DPS: Math.round(v / 2) }),
+          text: v => word(v, 325, 500, ['set.gentle', 'set.medium', 'set.hard']) },
+        { id: 'many', stepper: true, label: 'set.how_many', tip: 'set.how_many_tip', min: 2, max: 16, step: 1,
+          get: c => c.SHAKE_SWINGS, set: v => ({ SHAKE_SWINGS: v }) },
+      ]],
+      ['set.g_spinning', [
+        { id: 'spin', label: 'set.spin_long', tip: 'set.spin_long_tip', min: 2, max: 10, step: 1,
+          get: c => c.SPIN_HOLD_MS / 1000, set: v => ({ SPIN_HOLD_MS: v * 1000 }), text: v => `${v} s` },
+      ]],
+      ['set.g_afterwards', [
+        { id: 'after', label: 'set.stay_dizzy', tip: 'set.stay_dizzy_tip', max: 10, step: 1,
+          min: c => Math.max(1, Math.ceil(c.EXIT_HOLD_MS / 1000)),   // the car wants it ≥ the step-down time
+          get: c => c.DIZZY_AFTER_MS / 1000, set: v => ({ DIZZY_AFTER_MS: v * 1000 }), text: v => `${v} s` },
+      ]],
+    ],
+    adv: [
+      adv('SHAKE_REARM_DPS', 'set.adv_rearm', '°/s', 1, 0, 2000),
+      adv('SHAKE_WINDOW_MS', 'set.adv_window', 's', 0.5, 0.1, 10, 1000),
+      adv('SPIN_GZ_DPS', 'set.adv_spin_rate', '°/s', 10, 10, 2000),
+      adv('SPIN_DIP_MS', 'set.adv_dip', 'ms', 50, 0, 5000),
+    ],
+    check: c => below(c, 'SHAKE_REARM_DPS', 'set.adv_rearm', 'SHAKE_DPS', 'set.how_hard', ' °/s'),
+  },
+  HAPPY: {
+    on: 'STATE_HAPPY', hint: 'set.live_happy', meters: ['set.m_tilt'],
+    live: (t, c) => [t.hand ? [tr('set.in_hand'), 1]
+                            : [`${Math.round(t.roll)}° / ${c.HAND_TILT_DEG}°`, t.roll / c.HAND_TILT_DEG]],
+    groups: [
+      ['set.g_pickup', [
+        { id: 'tilt', label: 'set.tilt', tip: 'set.tilt_tip', min: 10, max: 45, step: 1,
+          ends: ['set.easy', 'set.firm'],
+          get: c => c.HAND_TILT_DEG, set: v => ({ HAND_TILT_DEG: v }),
+          text: v => `${word(v, 18, 32, ['set.easy', 'set.normal', 'set.firm'])} · ${v}°` },
+      ]],
+      ['set.g_setdown', [
+        // What a user sees is the settle time plus the step-down time that follows it.
+        { id: 'settle', label: 'set.settle', tip: 'set.settle_tip', max: 7, step: 0.5,
+          min: c => Math.max(1.5, Math.ceil((c.EXIT_HOLD_MS + 500) / 500) / 2),
+          get: c => (c.HAND_SETTLE_MS + c.EXIT_HOLD_MS) / 1000,
+          set: (v, c) => ({ HAND_SETTLE_MS: v * 1000 - c.EXIT_HOLD_MS }), text: v => `${v} s` },
+      ]],
+    ],
+    adv: [
+      adv('HAND_TILT_MS', 'set.adv_tilt_window', 's', 0.5, 0.1, 10, 1000),
+      adv('HAND_ROLL_MS', 'set.adv_roll_gate', 'ms', 10, 0, 2000),
+      adv('HAND_QUIET_DPS', 'set.adv_quiet_below', '°/s', 0.5, 0, 100),
+      adv('HAND_QUIET_MS', 'set.adv_quiet_clears', 'ms', 50, 0, 5000),
+      adv('STILL_RMS', 'set.adv_still', '°/s', 0.5, 0.1, 50),
+    ],
+  },
+  FAST: {
+    on: 'STATE_FAST', hint: 'set.live_fast', meters: ['set.m_vibration'],
+    live: (t, c) => {
+      const full = Math.max(8, 2 * c.FAST_ENTER_RMS);
+      return [[`${t.rms.toFixed(1)} / ${c.FAST_ENTER_RMS}`, t.rms / c.FAST_ENTER_RMS, t.rms / full,
+               c.FAST_ENTER_RMS / full]];
+    },
+    groups: [
+      ['set.g_driving', [
+        { id: 'floor', label: 'set.floor', tip: 'set.floor_tip', min: 2, max: 8, step: 0.5,
+          ends: ['set.carpet', 'set.hard_floor'],
+          get: c => c.FAST_ENTER_RMS,
+          set: v => ({ FAST_ENTER_RMS: v, FAST_EXIT_RMS: Math.round(v * 6) / 10 }),
+          text: v => word(v, 3, 5, ['set.carpet', 'set.normal', 'set.hard_floor']) },
+      ]],
+    ],
+    adv: [
+      adv('FAST_EXIT_RMS', 'set.adv_fast_exit', '°/s', 0.1, 0, 500),
+      adv('FAST_HOLD_MS', 'set.adv_fast_hold', 'ms', 50, 0, 10000),
+    ],
+    check: c => below(c, 'FAST_EXIT_RMS', 'set.adv_fast_exit', 'FAST_ENTER_RMS', 'set.floor', ''),
+  },
+};
+const WHOLE = /_MS$|_SWINGS$/;         // the car refuses a fraction in these
+
+const wideMq = matchMedia('(min-width: 860px)');
+let wide = wideMq.matches;
+let openSlot = null;                   // the slot whose settings are open; wide always has one
+let dplayer = null;
+let cfg = null;                        // GET /cfg: {cur, def}, config.h name → number
+let cfgFailed = false, cfgLoading = null;
+let draft = {};                        // changed, not applied: config.h name → number
+let advBad = {};
+const advOpen = {};
+let note = null;
+let sending = false;
+let carUp = false;
+let liveState = '';
+const slotErr = [];
+
+const setOf = i => (i === null ? null : SETTINGS[STATES[i].name] || null);
+const canSet = () => !!car && car.api >= 2;
+const view = () => ({ ...cfg.cur, ...draft });
+const lim = (x, c) => (typeof x === 'function' ? x(c) : x);
+const advLabel = (s, open) => `${open ? '▾' : '▸'} ${tr('set.advanced')} (${s.adv.length})`;
+const ctlsOf = s => s.groups.flatMap(g => g[1]);
+// Every name one state's controls can change: what Defaults resets and Apply sends.
+function keysOf(s) {
+  const out = new Set(s.adv.map(a => a.key));
+  for (const ctl of ctlsOf(s)) for (const k in ctl.set(ctl.get(cfg.def), cfg.def)) out.add(k);
+  return [...out];
+}
+function prune() { for (const k in draft) if (!cfg || draft[k] === cfg.cur[k]) delete draft[k]; }
+
+const info = key => `<button class="info" type="button" data-tip="${esc(tr(key))}" aria-label="${esc(tr(key))}">i</button>`;
+const swHTML = i => (setOf(i)
+  ? `<button class="sw" type="button" data-act="sw" data-i="${i}" hidden
+       aria-label="${esc(tr('set.on_off', { name: nice(i) }))}"><span class="knob"></span></button>` : '');
+
+function ctlHTML(ctl) {
+  const head = `<span class="t-label">${tr(ctl.label)}</span>${info(ctl.tip)}`;
+  if (ctl.stepper) return `
+    <div class="ctl"><div class="ctlhead">${head}
+      <div class="step">
+        <button class="btn" type="button" data-act="dec" data-ctl="${ctl.id}" aria-label="${esc(tr('set.fewer'))}">−</button>
+        <output class="t-value" id="v-${ctl.id}"></output>
+        <button class="btn" type="button" data-act="inc" data-ctl="${ctl.id}" aria-label="${esc(tr('set.more'))}">+</button>
+      </div></div></div>`;
+  return `
+    <div class="ctl"><div class="ctlhead">${head}<span class="t-value" id="v-${ctl.id}"></span></div>
+      <input type="range" id="c-${ctl.id}" data-ctl="${ctl.id}" aria-label="${esc(tr(ctl.label))}">
+      ${ctl.ends ? `<div class="ends t-meta"><span>${tr(ctl.ends[0])}</span><span>${tr(ctl.ends[1])}</span></div>` : ''}
+    </div>`;
+}
+
+function panelHTML(i) {
+  const s = setOf(i);
+  const plain = key => `<div class="t-meta">${tr(key)}</div>`;
+  if (!s) return plain('set.no_settings');
+  if (!car) return '';
+  if (!canSet()) return plain('set.need_update');
+  if (!cfg) return plain(cfgFailed ? 'set.load_failed' : 'set.loading');
+  const name = STATES[i].name;
+  return `
+    <div class="pbody">
+      <div class="col-live"><div class="live idle" id="livebox">
+        <div class="livehead t-meta"><span class="ldot"></span>${tr(s.hint)}</div>
+        ${s.meters.map((m, j) => `
+          <div class="mrow"><span>${tr(m)}</span><b id="mv${j}">–</b></div>
+          <div class="track"><div class="fill" id="mf${j}"></div><div class="mark" id="mk${j}" hidden></div></div>`).join('')}
+      </div></div>
+      <div class="col-set">${s.groups.map(([title, ctls]) => `
+        <div class="group"><h4 class="t-group">${tr(title)}</h4>${ctls.map(ctlHTML).join('')}</div>`).join('')}
+      </div>
+    </div>
+    <div class="group">
+      <button class="btn link" type="button" data-act="adv" aria-expanded="${!!advOpen[name]}">${advLabel(s, advOpen[name])}</button>
+      <div class="advgrid" ${advOpen[name] ? '' : 'hidden'}>${s.adv.map(a => `
+        <div class="advrow"><label class="t-label" for="a-${a.key}">${tr(a.label)}</label>
+          <input id="a-${a.key}" data-adv="${a.key}" type="number" step="${a.step}">
+          <span class="unit t-meta">${a.unit}</span></div>`).join('')}
+      </div>
+    </div>
+    <div class="foot">
+      <span class="st" id="pst"></span>
+      <button class="btn" type="button" data-act="def">${tr('set.defaults')}</button>
+      <button class="btn primary" type="button" data-act="apply" id="papply" disabled>${tr('set.apply')}</button>
+    </div>`;
+}
+
+function buildStates() {
+  players.forEach(p => p && p.set(null));
+  if (wide && openSlot === null) openSlot = 2;
+  const gifBtn = i => `<button class="btn" type="button" data-act="gif" data-i="${i}">${tr('set.change_gif')}</button>`;
+  $('states').className = wide ? 'states wide' : 'states';
+  $('states').innerHTML = wide ? `
+    <div class="list">${ORDER.map(i => `
+      <button class="pick" type="button" data-act="pick" data-i="${i}" id="pick${i}">
+        <span class="oled"><canvas id="cv${i}"></canvas></span>
+        <span class="meta"><span class="t-card">${nice(i)}</span><span class="tag" id="tag${i}"></span></span>
+      </button>`).join('')}
+    </div>
+    <div class="detail" id="detail"></div>` : ORDER.map(i => `
+    <div class="card">
+      <div class="head">
+        <div class="oled"><canvas id="cv${i}"></canvas></div>
+        <div class="titlebox">
+          <div class="name"><h3 class="t-card">${nice(i)}</h3>${info(STATES[i].tip)}</div>
+          <span class="tag" id="tag${i}"></span>
+        </div>
+        ${swHTML(i)}
+      </div>
+      <div class="btns">${gifBtn(i)}${setOf(i)
+        ? `<button class="btn setbtn" type="button" data-act="set" data-i="${i}" id="set${i}" hidden></button>` : ''}
+      </div>
+      <div class="panel" id="panel${i}" hidden></div>
+    </div>`).join('');
+  STATES.forEach((_, i) => { players[i] = player($('cv' + i)); players[i].set(slotAnims[i] || null); });
+  renderSel();
+}
+
+function renderSel() {
+  advBad = {}; note = null;
+  if (dplayer) dplayer.set(null);
+  dplayer = null;
+  if (wide) {
+    const i = openSlot;
+    $('detail').innerHTML = `
+      <div class="dhead">
+        <div class="oled"><canvas id="dcv"></canvas></div>
+        <div class="dname">
+          <div class="name"><h3 class="t-detail">${nice(i)}</h3>${info(STATES[i].tip)}</div>
+          <div><button class="btn" type="button" data-act="gif" data-i="${i}">${tr('set.change_gif')}</button></div>
+        </div>
+        ${setOf(i) ? `<div class="swwrap"><span class="t-meta" id="onword"></span>${swHTML(i)}</div>` : ''}
+      </div>
+      <div class="panel">${panelHTML(i)}</div>`;
+    dplayer = player($('dcv'));
+    dplayer.set(slotAnims[i] || null);
+  } else {
+    STATES.forEach((_, i) => {
+      const open = i === openSlot, btn = $('set' + i);
+      $('panel' + i).hidden = !open;
+      $('panel' + i).innerHTML = open ? panelHTML(i) : '';
+      if (!btn) return;
+      btn.textContent = `${tr('set.settings')} ${open ? '▴' : '▾'}`;
+      btn.setAttribute('aria-expanded', open);
+    });
+  }
+  syncStates(); syncPanel(); telemRun();
+}
+
+function syncStates() {
+  const isOn = i => !!cfg && !!cfg.cur[setOf(i).on];
+  STATES.forEach((s, i) => {
+    const tag = $('tag' + i), pick = $('pick' + i), setBtn = $('set' + i);
+    const showing = liveState === s.name;
+    tag.textContent = slotErr[i] ? tr('anim.failed') : showing ? `● ${tr('set.showing')}`
+                    : !setOf(i) ? tr('set.always_on') : cfg ? tr(isOn(i) ? 'set.on' : 'set.off') : '';
+    tag.className = 'tag' + (slotErr[i] ? ' bad' : showing ? ' now' : '');
+    if (pick) { pick.classList.toggle('sel', i === openSlot); pick.setAttribute('aria-pressed', i === openSlot); }
+    if (setBtn) setBtn.hidden = !canSet();
+  });
+  for (const b of $('states').querySelectorAll('.sw')) {
+    const on = isOn(+b.dataset.i);
+    b.hidden = !cfg; b.disabled = sending;
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+  }
+  if ($('onword')) $('onword').textContent = cfg ? tr(isOn(openSlot) ? 'set.on' : 'set.off') : '';
+}
+
+function problem(s, c) {
+  for (const a of s.adv) {
+    const label = tr(a.label), v = c[a.key] / a.scale;
+    if (advBad[a.key]) return tr('set.err_number', { label });
+    if (v < a.lo || v > a.hi) return tr('set.err_range', { label, lo: a.lo, hi: a.hi });
+  }
+  return s.check ? s.check(c) : '';
+}
+
+function syncPanel() {
+  const s = setOf(openSlot);
+  if (!s || !cfg || !$('pst')) return;
+  const c = view();
+  for (const ctl of ctlsOf(s)) {
+    const v = ctl.get(c), el = $('c-' + ctl.id);
+    if (el) { el.min = lim(ctl.min, c); el.max = ctl.max; el.step = ctl.step; el.value = v; }
+    $('v-' + ctl.id).textContent = ctl.text ? ctl.text(v) : v;
+  }
+  for (const a of s.adv) {
+    const el = $('a-' + a.key);
+    if (el !== document.activeElement) el.value = +(c[a.key] / a.scale).toFixed(3);
+    el.classList.toggle('bad', !!advBad[a.key]);
+  }
+  const why = problem(s, c), dirty = keysOf(s).some(k => k in draft);
+  $('pst').textContent = why || (dirty ? tr('set.not_applied') : note ? note.text : '');
+  $('pst').className = 'st ' + (why || dirty ? 'warn' : note ? note.cls : '');
+  $('papply').disabled = !!why || !dirty || sending;
+}
+
+function change(patch) {
+  for (const [k, v] of Object.entries(patch)) draft[k] = +(+v).toFixed(3);
+  prune();
+  note = null;
+  syncPanel();
+}
+
+// → '' on success, else the key of what to tell the user. The car's own words name
+// config.h settings, so they go to the console only.
+async function postCfg(vals) {
+  const g = gen;
+  try {
+    const r = await carFetch('/cfg', {
+      method: 'POST', headers: { 'Content-Type': 'text/plain' },
+      body: Object.entries(vals).map(([k, v]) => `${k}=${v}`).join(' '),
+    });
+    if (!r.ok) { console.warn('cfg refused:', await r.text()); return 'set.refused'; }
+    const j = await r.json();
+    if (g === gen) { cfg = j; prune(); }
+    return '';
+  } catch { return 'set.failed'; }
+}
+
+async function send(vals, ok) {
+  const g = gen;
+  sending = true;
+  syncStates(); syncPanel();
+  const err = await postCfg(vals);
+  if (g !== gen) return;
+  sending = false;
+  note = err ? { text: tr(err), cls: 'bad' } : ok ? { text: tr(ok), cls: 'ok' } : null;
+  syncStates(); syncPanel();
+}
+
+function loadCfg() {
+  if (!canSet() || cfgLoading) return;
+  const g = gen;
+  cfgLoading = (async () => {
+    try {
+      const r = await carFetch('/cfg');
+      if (!r.ok) throw new Error(r.status);
+      const j = await r.json();
+      if (g !== gen) return;
+      const first = !cfg;
+      cfg = j; cfgFailed = false;
+      prune();
+      if (first) renderSel(); else { syncStates(); syncPanel(); }
+    } catch {
+      if (g !== gen || cfg) return;
+      cfgFailed = true;
+      renderSel();
+    } finally { if (g === gen) cfgLoading = null; }
+  })();
+}
+
+// A car that stops answering ends the loop; the next good /status starts it again. The car
+// answers one request at a time, so the meters also wait while a face is being fetched.
+let telemLoop = false;
+const telemWanted = () => carUp && !!cfg && !!setOf(openSlot) && !document.hidden &&
+                          !$('tune').classList.contains('open') && !!$('livebox') &&
+                          !slotLoads.some(Boolean);
+async function telemRun() {
+  if (telemLoop) return;
+  telemLoop = true;
+  while (telemWanted()) {
+    const g = gen;
+    try {
+      const r = await carFetch('/telem', { signal: AbortSignal.timeout(2000) });
+      if (!r.ok) throw new Error(r.status);
+      const t = await r.json();
+      if (g === gen) showLive(t);
+    } catch { if (g === gen) carUp = false; break; }
+    await new Promise(ok => setTimeout(ok, TELEM_MS));
+  }
+  telemLoop = false;
+  if ($('livebox') && !telemWanted()) $('livebox').classList.add('idle');
+}
+
+function showLive(t) {
+  const s = setOf(openSlot);
+  if (liveState !== t.state) { liveState = t.state; syncStates(); }
+  if (!s || !cfg || !$('livebox')) return;
+  $('livebox').classList.remove('idle');
+  s.live(t, cfg.cur).forEach(([text, met, frac = met, mark], j) => {
+    $('mv' + j).textContent = text;
+    $('mf' + j).style.width = `${Math.min(1, Math.max(0, frac)) * 100}%`;
+    $('mf' + j).classList.toggle('met', met >= 1);
+    $('mk' + j).hidden = mark === undefined;
+    if (mark !== undefined) $('mk' + j).style.left = `${mark * 100}%`;
+  });
+}
+
+function wireStates() {
+  const acts = {
+    gif: i => openTune(i),
+    pick: i => { if (i !== openSlot) { openSlot = i; renderSel(); loadCfg(); } },
+    set: i => { openSlot = openSlot === i ? null : i; renderSel(); loadCfg(); },
+    sw: i => { if (cfg && !sending) send({ [setOf(i).on]: cfg.cur[setOf(i).on] ? 0 : 1 }); },
+    adv: (_, b) => {
+      const n = STATES[openSlot].name, open = advOpen[n] = !advOpen[n];
+      b.textContent = advLabel(setOf(openSlot), open);
+      b.setAttribute('aria-expanded', open);
+      b.nextElementSibling.hidden = !open;
+    },
+    def: () => { advBad = {}; change(Object.fromEntries(keysOf(setOf(openSlot)).map(k => [k, cfg.def[k]]))); },
+    apply: () => {
+      const keys = keysOf(setOf(openSlot)).filter(k => k in draft);
+      if (keys.length && !sending) send(Object.fromEntries(keys.map(k => [k, draft[k]])), 'set.saved');
+    },
+    dec: (_, b) => stepCtl(b.dataset.ctl, -1),
+    inc: (_, b) => stepCtl(b.dataset.ctl, 1),
+  };
+  const ctlOf = id => ctlsOf(setOf(openSlot)).find(c => c.id === id);
+  const stepCtl = (id, dir) => {
+    const ctl = ctlOf(id), c = view();
+    const v = Math.min(ctl.max, Math.max(lim(ctl.min, c), ctl.get(c) + dir * ctl.step));
+    change(ctl.set(v, c));
+  };
+  $('states').onclick = e => {
+    const b = e.target.closest('[data-act]');
+    if (b) acts[b.dataset.act](+b.dataset.i, b);
+  };
+  $('states').oninput = e => {
+    const el = e.target;
+    if (el.dataset.ctl) change(ctlOf(el.dataset.ctl).set(+el.value, view()));
+    if (!el.dataset.adv) return;
+    const a = setOf(openSlot).adv.find(x => x.key === el.dataset.adv);
+    const v = el.value.trim() === '' ? NaN : +el.value;
+    advBad[a.key] = !isFinite(v);
+    if (advBad[a.key]) { note = null; syncPanel(); return; }
+    change({ [a.key]: WHOLE.test(a.key) ? Math.round(v * a.scale) : v * a.scale });
+  };
+  wideMq.onchange = () => { wide = wideMq.matches; buildStates(); };
+  document.addEventListener('visibilitychange', telemRun);
+
+  document.body.insertAdjacentHTML('beforeend', '<div id="tip" hidden></div>');
+  let tipOn = null;
+  const tip = el => {
+    tipOn = el;
+    $('tip').hidden = !el;
+    if (!el) return;
+    $('tip').textContent = el.dataset.tip;
+    const r = el.getBoundingClientRect();
+    const left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - $('tip').offsetWidth - 8));
+    $('tip').style.left = `${left + scrollX}px`;
+    $('tip').style.top = `${r.bottom + 6 + scrollY}px`;
+  };
+  document.addEventListener('click', e => {
+    const el = e.target.closest('.info[data-tip]');
+    tip(el);
+  });
+  document.addEventListener('pointerover', e => {
+    if (e.pointerType !== 'mouse') return;
+    const el = e.target.closest('.info[data-tip]');
+    if (el) tip(el); else if (tipOn) tip(null);
+  });
 }
 
 // ---------------- editor ----------------
@@ -291,7 +742,7 @@ function setSource(bytes, name, isGif) {
 function openTune(i) {
   if (!car) return;
   sel = i;
-  $('tname').textContent = `${STATES[i].emoji} ${STATES[i].name}`;
+  $('tname').textContent = nice(i);
   setMsg('');
   out = null; dirty = false; $('apply').disabled = true;
   setSource(slotRaw[i] || null, tr('anim.now_on_car'), false);
@@ -391,7 +842,7 @@ function wireTune() {
     convertNow();
   };
 
-  const close = () => $('tune').classList.remove('open');
+  const close = () => { $('tune').classList.remove('open'); telemRun(); };
   $('close').onclick = close;
   $('tune').onclick = e => { if (e.target === $('tune')) close(); };
 

@@ -65,7 +65,7 @@ func TestI18nLanguagesMatch(t *testing.T) {
 }
 
 var (
-	keyUseRE    = regexp.MustCompile(`data-i18n(?:-title)?="([^"]+)"|\btr\('([^']+)'|'((?:anim|configs|dash|page)\.[\w.]+)'`)
+	keyUseRE    = regexp.MustCompile(`data-i18n(?:-title)?="([^"]+)"|\btr\('([^']+)'|'((?:anim|configs|dash|page|set)\.[\w.]+)'`)
 	fieldRE     = regexp.MustCompile(`\['([A-Z_]+)', '`)
 	dataTipRE   = regexp.MustCompile(`data-tip="([A-Z_]+)"`)
 	derivedKeys = regexp.MustCompile(`^configs\.(label|tip)\.`)

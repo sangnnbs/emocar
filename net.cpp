@@ -8,10 +8,12 @@
 #include <ESPmDNS.h>
 #include <Preferences.h>
 #include <LittleFS.h>
+#include <StreamString.h>
 #include <uri/UriBraces.h>
 #include "net.h"
 #include "anim.h"
 #include "cmd.h"
+#include "cfg.h"
 #include "motion.h"
 #include "setup_page.h"
 #include "app_page.h"
@@ -101,6 +103,37 @@ static void handleJoin() {
 static void handleStatus() {
   char body[600];
   statusJson(body, sizeof body);
+  server.sendHeader("Cache-Control", "no-store");
+  sendJson(body);
+}
+
+static void sendCfg() {
+  StreamString body;
+  body.reserve(1280);
+  cfgPrintJson(body);
+  server.sendHeader("Cache-Control", "no-store");
+  sendJson(body);
+}
+
+static void handleCfgPost() {
+  if (!server.hasArg("plain")) {
+    server.send(415, "text/plain", "send NAME=value pairs as text/plain");
+    return;
+  }
+  String args = server.arg("plain");
+  char err[96];
+  if (!cfgSet(args.begin(), err, sizeof err)) { server.send(400, "text/plain", err); return; }
+  sendCfg();
+}
+
+static void handleTelem() {
+  const Motion &m = motionGet();
+  char body[160];
+  snprintf(body, sizeof body,
+           "{\"state\":\"%s\",\"hand\":%s,\"rms\":%.2f,\"roll\":%.1f,"
+           "\"swings\":[%d,%d,%d],\"spin\":%lu}",
+           carStateName(m.state), m.handCtx ? "true" : "false", m.rms, m.rollAcc,
+           m.swings[0], m.swings[1], m.swings[2], (unsigned long)m.spinMs);
   server.sendHeader("Cache-Control", "no-store");
   sendJson(body);
 }
@@ -236,6 +269,9 @@ void netBegin() {
   server.on("/save", HTTP_POST, setupOnly(handleSave));
   server.on("/join", HTTP_GET, setupOnly(handleJoin));
   server.on("/status", HTTP_GET, handleStatus);
+  server.on("/cfg", HTTP_GET, sendCfg);
+  server.on("/cfg", HTTP_POST, handleCfgPost);
+  server.on("/telem", HTTP_GET, handleTelem);
   server.on(UriBraces("/anim/{}"), HTTP_GET, handleAnim);
   server.on(UriBraces("/anim/{}"), HTTP_POST, animPost, animBody);
   const char *headers[] = {"Content-Type"};
