@@ -29,7 +29,7 @@ static Mode mode = SETUP;
 static Join join = J_IDLE;
 static String trySsid, tryPass;
 static const char *failWhy = "";
-static uint32_t joinStart, doneAt;
+static uint32_t joinStart, doneAt, forgetAt;
 static bool online, stationSeen;
 static uint32_t msgShownAt;
 
@@ -136,6 +136,16 @@ static void handleTelem() {
            m.swings[0], m.swings[1], m.swings[2], (unsigned long)m.spinMs);
   server.sendHeader("Cache-Control", "no-store");
   sendJson(body);
+}
+
+static void handleForget() {
+  if (mode != ONLINE) { server.send(404, "text/plain", "Not found"); return; }
+  Preferences p;
+  p.begin("wifi", false);
+  p.clear();
+  p.end();
+  forgetAt = millis() | 1;
+  sendJson("{\"ok\":true}");
 }
 
 static int animSlotArg() {
@@ -272,6 +282,7 @@ void netBegin() {
   server.on("/cfg", HTTP_GET, sendCfg);
   server.on("/cfg", HTTP_POST, handleCfgPost);
   server.on("/telem", HTTP_GET, handleTelem);
+  server.on("/wifi/forget", HTTP_POST, handleForget);
   server.on(UriBraces("/anim/{}"), HTTP_GET, handleAnim);
   server.on(UriBraces("/anim/{}"), HTTP_POST, animPost, animBody);
   const char *headers[] = {"Content-Type"};
@@ -325,6 +336,15 @@ static void tickSetup(uint32_t now) {
 }
 
 static void tickOnline(uint32_t now) {
+  if (forgetAt && now - forgetAt > WIFI_FORGET_MS) {
+    forgetAt = 0;
+    online = stationSeen = false;
+    join = J_IDLE;
+    WiFi.setAutoReconnect(false);
+    WiFi.disconnect();
+    startSetup();
+    return;
+  }
   bool up = WiFi.status() == WL_CONNECTED;
   if (up == online) return;
   online = up;

@@ -16,6 +16,7 @@ const MSG = {
   press:      'page.press_connect',
   blocked:    'page.lna_blocked',
   bad:        'page.bad_address',
+  forgot:     'page.forgot',
 };
 
 let host = '';
@@ -92,6 +93,7 @@ async function check(clicked) {
   if (g !== gen) return;
 
   car = st;
+  $('forget').hidden = !(st && st.api >= 3);
   if (st) {
     wasOn = true;
     save(host);
@@ -112,6 +114,7 @@ function connect(h, clicked) {
   host = h;
   car = null;
   wasOn = false;
+  $('forget').hidden = true;
   $('addr').value = h;
   if (!h) { show('none'); return; }
   show('connecting', { host: h });
@@ -129,6 +132,19 @@ $('connect').onsubmit = e => {
   }
   connect(h, true);
 };
+$('forget').onclick = async () => {
+  if (!confirm(tr('page.forget_ask'))) return;
+  const g = gen;
+  try {
+    const r = await carFetch('/wifi/forget', { method: 'POST' });
+    if (!r.ok) throw 0;
+  } catch { return; }
+  if (g !== gen) return;
+  connect('', false);
+  show('forgot');
+  document.dispatchEvent(new CustomEvent('car', { detail: { host: '', status: null } }));
+};
+
 addEventListener('hashchange', () => { const h = parseHost(fromHash()); if (h) connect(h, false); });
 
 connect(parseHost(fromHash()) || saved(), false);

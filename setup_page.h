@@ -34,6 +34,9 @@ input:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px
 .show{display:flex;align-items:center;gap:.4rem;font-size:.9rem;color:var(--ink2);font-weight:400}
 .go{font:inherit;font-weight:600;color:#fff;background:var(--acc);border:0;border-radius:8px;padding:.8rem;cursor:pointer}
 .go:disabled{opacity:.5}
+a.go{display:none;text-align:center;text-decoration:none}
+a.go.wait{display:block;opacity:.5;pointer-events:none}
+a.go.on{display:block}
 .link{font:inherit;font-size:.9rem;color:var(--acc);background:none;border:0;padding:0;cursor:pointer}
 #msg{display:none;border-radius:8px;padding:.8rem;border-left:3px solid}
 #msg.ok{display:block;background:var(--okb);color:var(--ok)}
@@ -62,6 +65,7 @@ small{color:var(--ink2)}
   </form>
 
   <div id="msg"></div>
+  <a class="go" id="open"></a>
   <small>Leave the password empty only for an open Wi-Fi.</small>
 </main>
 <script>
@@ -114,6 +118,30 @@ function show(nets) {
   });
 }
 
+const PAGE = 'https://sangnnbs.github.io/emocar/';
+let offered = false, probing = false, internet = false;
+function drawOpen() {
+  $('open').textContent = internet ? 'Open the emocar Page' : 'Waiting for your Wi-Fi…';
+  $('open').className = !offered ? 'go' : internet ? 'go on' : 'go wait';
+}
+async function offer(ip) {
+  $('open').href = PAGE + (ip ? '#car=' + ip : '');
+  offered = true;
+  drawOpen();
+  if (probing) return;
+  probing = true;
+  while (!internet) {
+    const c = new AbortController();
+    const t = setTimeout(() => c.abort(), 3000);
+    try {
+      await fetch(PAGE, { mode: 'no-cors', cache: 'no-store', signal: c.signal });
+      internet = true;
+    } catch (e) { await sleep(2000); }
+    clearTimeout(t);
+  }
+  drawOpen();
+}
+
 function busy(on) { $('go').disabled = on; $('ssid').disabled = on; $('pass').disabled = on; }
 
 async function watch(ssid) {
@@ -122,10 +150,11 @@ async function watch(ssid) {
     await sleep(1000);
     let j;
     try { j = await (await fetch('/join')).json(); misses = 0; }
-    catch (e) { if (++misses === 3) say(LOST, 'work'); continue; }
+    catch (e) { if (++misses === 3) { say(LOST, 'work'); offer(''); } continue; }
     if (j.state === 'ok') {
       say('Done! The car is on “' + ssid + '” (IP ' + j.ip + '). The setup hotspot closes in a few seconds ' +
-          'and your phone goes back to your own Wi-Fi. You can close this page.', 'ok');
+          'and your phone goes back to your own Wi-Fi.', 'ok');
+      offer(j.ip);
       return;
     }
     if (j.state === 'fail') {
@@ -135,6 +164,8 @@ async function watch(ssid) {
         timeout: 'No answer from “' + ssid + '”. Wrong password, a 5 GHz-only Wi-Fi, or too far away.'
       };
       say(why[j.why] || why.timeout, 'bad');
+      offered = false;
+      drawOpen();
       busy(false);
       return;
     }
