@@ -54,6 +54,7 @@
   "anim.name_frames_kb": "{name} · {frames} khung hình · {kb} KB",
   "anim.sending": "đang gửi…",
   "anim.not_gif": "{name} không phải GIF hoặc .qgif",
+  "anim.too_long": "{frames} khung hình — xe chỉ chứa tối đa {max} cho mỗi mặt",
   "configs.title": "emocar cấu hình",
   "configs.subtitle": "· điều kiện trạng thái",
   "configs.to_anim": "Ảnh động",
