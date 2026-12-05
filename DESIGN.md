@@ -261,9 +261,9 @@ command per loop so the gyro FIFO keeps draining.
 ## The Page — WiFi link (planned 2026-11-08; connect + cards built in E2–E3, 2026-11-29)
 
 The app lives at `https://sangnnbs.github.io/emocar/`. Users open it in **Chrome** and
-connect the car one of two ways: plug in USB (Web Serial, the same commands the Go server
-sends) or put the car on the home WiFi and give the Page its IP. Then everything else —
-state cards, GIF editor, `/configs`, `/dashboard` — works the same over either link.
+connect the car over WiFi: put the car on the home WiFi and give the Page its IP. State
+cards, the GIF editor and state settings work over that link. There is no USB link in the
+Page; `/configs` and `/dashboard` stay in the Go server.
 
 **Why it can work from github.io.** An https page calling `http://192.168.x.x` is mixed
 content, which Chrome allows only for a local address, behind a one-time Local Network

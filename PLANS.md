@@ -7,8 +7,8 @@ up, given new GIFs, tuned and updated from a browser.
   2026-11-08.
 - **Direction change 2026-11-08:** the full app — state cards, GIF editor, `/configs`,
   `/dashboard` — lives at `https://sangnnbs.github.io/emocar/`, connects to the car by
-  **USB (Web Serial) or WiFi**, and is **Chrome only**. How the WiFi link works, and why it
-  can work from github.io, is in [DESIGN.md — The Page — WiFi link](DESIGN.md#the-page--wifi-link-planned-2026-11-08-connect--cards-built-in-e2e3-2026-11-29).
+  **WiFi**, and is **Chrome only**. How the WiFi link works, and why it can work from
+  github.io, is in [DESIGN.md — The Page — WiFi link](DESIGN.md#the-page--wifi-link-planned-2026-11-08-connect--cards-built-in-e2e3-2026-11-29).
 
 Earlier plans (state machine v2, the GIF upload tool options) are done or dropped. They
 live in git history (`26690b1:PLANS.md`).
@@ -29,7 +29,6 @@ live in git history (`26690b1:PLANS.md`).
 |---|---|---|---|
 | First setup (car's own setup page) | scan the sticker QR → `http://192.168.4.1` | join `emocar-XXXX` by hand → `192.168.4.1` | scan the QR → `192.168.4.1` |
 | The Page over WiFi | Chrome | Chrome | no — Chrome on iOS is WebKit |
-| The Page over USB | Chrome (Web Serial needs USB OTG; untested) | Chrome | no Web Serial |
 
 First setup can't happen on the Page: a device on the car's hotspot has no internet. The
 car's IP shows on the setup page's Done screen and on the OLED.
@@ -89,15 +88,13 @@ The touch transitions come with feature D.
 
 - **Site root** `sangnnbs.github.io/emocar/` — `web/index.html` + `page.js`: the connect box (E2);
   `app.js` under it draws the state cards + editor through `page.js`'s `carFetch` (E3).
-- **Two links, one app:** WiFi calls the car API with `fetch(…, {targetAddressSpace:
-  'local'})` (one Local Network Access prompt per browser); USB sends the same commands
-  the Go server sends, over Web Serial. Cards, editor and state settings sit on top of
-  either link.
+- **One link:** WiFi. The Page calls the car API with `fetch(…, {targetAddressSpace:
+  'local'})` (one Local Network Access prompt per browser).
 - **Connect:** IP from `#car=<ip>` (the setup page's Done link), typed, or remembered.
   A status dot shows connected / not connected; `/status` every ~3 s.
 - **Converter = `server/qgif` compiled to WASM** (B3), byte-identical to the Go server. No
   GIF storage anywhere — the car keeps only the converted `.qgif`.
-- An https page is a secure context, so `crypto.subtle` and Web Serial are available.
+- An https page is a secure context, so `crypto.subtle` is available.
 
 ### Flash layout — decided in C1
 
@@ -196,9 +193,9 @@ Tested: Samsung A50. Not yet: iPhone, PC, range.
 
 Not yet tested: the Pages-loaded app on the A50, a GIF upload through it.
 
-### E. The Page at github.io
+### E. The Page at github.io — done 2026-12-05 (PRs #7–#16)
 
-**Needs:** A, B. E6 (USB) needs nothing on the car.
+**Needs:** A, B.
 
 1. [x] Car: CORS headers + `OPTIONS` + `MDNS.begin` → from a test page on github.io, Chrome
    reads `/status` after the LNA prompt; `emocar-xxxx.local` resolves from the PC
@@ -208,11 +205,12 @@ Not yet tested: the Pages-loaded app on the A50, a GIF upload through it.
 4. [x] `/cfg` + `/telem` routes → state settings in the Page over WiFi (list + detail, live
    meters) → tune Dizzy and Happy from the PC and the A50
 5. [x] `#car=<ip>` link on the setup page's Done screen → setup → Page with no typing
-6. [ ] USB link: Web Serial with the Go server's commands → cards, editor, state settings
-   over USB
 
 **Done:** everything a user does — states on/off, GIFs, state settings — done from the Page
-over WiFi and over USB. `/dashboard` and Export stay in the Go server.
+over WiFi. `/dashboard` and Export stay in the Go server.
+
+No USB link in the Page (dropped 2026-12-05): production cars hide the USB port, and the Go
+server already covers USB for development.
 
 ### C. Firmware from a browser
 
