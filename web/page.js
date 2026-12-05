@@ -132,7 +132,6 @@ $('connect').onsubmit = e => {
   }
   connect(h, true);
 };
-// The car answers, then opens its setup hotspot: it is gone from this network.
 $('forget').onclick = async () => {
   if (!confirm(tr('page.forget_ask'))) return;
   const g = gen;

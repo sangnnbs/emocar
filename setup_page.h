@@ -118,7 +118,6 @@ function show(nets) {
   });
 }
 
-// The phone has no internet until the hotspot closes and it is back on its own Wi-Fi.
 const PAGE = 'https://sangnnbs.github.io/emocar/';
 let offered = false, probing = false, internet = false;
 function drawOpen() {
