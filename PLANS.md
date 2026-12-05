@@ -205,9 +205,9 @@ Not yet tested: the Pages-loaded app on the A50, a GIF upload through it.
 2. [x] The Page at the site root: connect box (`#car=`, typed, remembered), status dot,
    the error cases from DESIGN.md → connected to the car from the PC and the A50
 3. [x] State cards + editor in the Page over WiFi (B4's app, cross-origin) → change a state's GIF
-4. [ ] `/cfg` + `/telem` routes → state settings in the Page over WiFi (list + detail, live
+4. [x] `/cfg` + `/telem` routes → state settings in the Page over WiFi (list + detail, live
    meters) → tune Dizzy and Happy from the PC and the A50
-5. [ ] `#car=<ip>` link on the setup page's Done screen → setup → Page with no typing
+5. [x] `#car=<ip>` link on the setup page's Done screen → setup → Page with no typing
 6. [ ] USB link: Web Serial with the Go server's commands → cards, editor, state settings
    over USB
 
@@ -251,8 +251,6 @@ with USB hidden. C4 needs E2.
   firmware; it reads `api` from `/status`. How old an API it still supports is open.
 - **Firmware over USB from the Page** — needs a flasher in the browser (e.g. esptool-js);
   not agreed.
-- **State settings** — should users get Advanced at all? Hide Fast until it is
-  real speed? Show "Spin this long" before spin is measured on the car?
 - **Range** — C3 Super Mini antennas are often weak; measure on the car.
 - **Home AP on channel 13** — after one flash the car fell back to the hotspot until RST;
   suspected channel 13 on the 2.4 GHz home AP.
