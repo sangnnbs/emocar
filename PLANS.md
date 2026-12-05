@@ -82,7 +82,7 @@ The touch transitions come with feature D.
 | `GET`/`POST /cfg` | built | WiFi twin of the USB `CFG` command: `GET` → `{cur, def}`; `POST` a `NAME=value …` text body = `CFG SET` (the Page's state settings) |
 | `GET /telem` | built | one snapshot of what the states read — state, hand, rms, roll, swings, spin — polled for the settings' live meters. No stream: `/dashboard` keeps the USB `TELEM` |
 | `POST /wifi/forget` | built | clears the saved WiFi, answers, then opens the setup hotspot — no reboot (the Page's Forget WiFi) |
-| `POST /update` | to do | firmware into the spare app slot via `Update` → reboot |
+| `POST /update` | built | raw app `.bin` streamed into the spare app slot (`Update`) → image check → `{"ok":true}` → reboot 1 s later. Refused with 400 and no reboot: not an app image, cut off, larger than the slot, empty, a reboot already pending. 403 for a browser `Origin` other than the Page's (`UPDATE_ORIGIN`); no `Origin` (curl) is let in |
 
 ### The Page
 
@@ -114,7 +114,7 @@ So the sketch folder carries its own table, which arduino-cli picks up by itself
 | coredump | 0x3F0000 | 64 KB | |
 
 Measured with this table: WiFi build **1,268,897 B = 80% of the 1.5 MB slot** (1,572,864 B),
-WiFi off 497,224 B.
+WiFi off 497,224 B. With `/update` (C2): 1,276,291 B = 81%.
 
 - Flashed **once over USB** before the port is hidden. A car that had the default layout
   loses its GIFs and state settings on that flash (LittleFS moves); `nvs` does not move.
@@ -143,10 +143,10 @@ sequenceDiagram
     loop until /status shows the new version
         D->>C: GET /status
     end
-    alt display + gyro start
+    alt the car answers /status
         C->>C: mark the new firmware valid
         D-->>U: updated to v0.5.0
-    else crash before that
+    else a reset before that (crash at boot, power cycle)
         C->>C: bootloader rolls back to the old version
         D-->>U: update failed, still the old version
     end
@@ -160,16 +160,36 @@ sequenceDiagram
   with a confirm; only releases with firmware attached.
 - **Hard floor:** never list anything older than the first WiFi release — a USB-only firmware
   on a car with no USB would end its updates for good.
-- **Rollback:** core 3.3.11 has `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`. The sketch defines
-  `verifyRollbackLater()` → `true` and marks the new app valid only after the display and
-  gyro start.
+- **Rollback (C2, 2026-12-05):** core 3.3.11 has `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`.
+  The sketch defines `verifyRollbackLater()` → `true` and marks the new firmware valid at
+  the first `GET /status` it answers: `setup()` finished and the car can be reached, so it
+  can be updated again. Any reset before that boots the previous firmware. Chosen over
+  "display and gyro start": the display can't report a failure and a Normal-only car never
+  starts the gyro. A build without WiFi sent by mistake never answers, so a power cycle
+  undoes it.
+- **Cost of that rule:** new firmware that is fine but can't get on the WiFi (the car fell
+  back to the setup hotspot) is also undone by the next power cycle. The Page polls
+  `/status` anyway; by curl, ask for it once after the update.
+- **Who may update:** `/update` checks `Origin` — the Page's, or none (curl). Every other
+  route stays open to any origin; firmware is the one upload that can't be undone from a
+  car with no USB.
+- Measured on the desk (C3 Super Mini, home WiFi): 1.28 MB in 10–14 s, the car answers
+  `/status` again 4–5 s after the reply. The face is frozen meanwhile (`UPDATING` + percent).
 
 ### CI
 
-| Workflow | Today | To do |
-|---|---|---|
-| `pages.yml` | on push to `main` (app paths), release, dispatch: site root + `app/dev/` from `main` + `app/<tag>/` for every tag that has `web/app.js`; rebuilt whole each run | the Page at the root; `fw/<tag>/emocar.bin` for every release |
-| `release.yml` | on tag `v*`: builds the Go server, creates the release | firmware job: arduino-cli 1.5.1 + core 3.3.11 pinned, `~/.arduino15` cached, tag stamped as `FW_VERSION`, `WIFI_ENABLED=1` |
+| Workflow | What it does |
+|---|---|
+| `pages.yml` | on push to `main` (app paths), release published, dispatch: the Page at the site root + `app/dev/` from `main` + `app/<tag>/` for every tag that has `web/app.js` + `fw/<tag>/emocar.bin` for every published release from v0.4.0 on (`FW_FLOOR`); rebuilt whole each run |
+| `release.yml` | on tag `v*`: builds the firmware (arduino-cli 1.6.0, core 3.3.11, U8g2 2.36.19 pinned; `WIFI_ENABLED=1`, the tag as `FW_VERSION`) and the Go server (Linux x64/ARM64, Windows x64), opens a **draft** release with the files. By dispatch: builds only, version `dev` |
+
+Release steps: push the tag → check the draft, write the notes → publish. Publishing starts
+`pages.yml`, which puts the firmware where the Page can fetch it.
+
+- No `~/.arduino15` cache: a tag's run can only read its own tag's cache (or `main`'s), and
+  releases are months apart, so it would never be hit. The install is paid on each release.
+- The version flag is `-DFW_VERSION="v0.4.0"` inside `compiler.cpp.extra_flags`; with
+  backslashes before the quotes the compile fails (`stray '\' in program`).
 
 ## Features and steps
 
@@ -223,7 +243,7 @@ with USB hidden. C4 needs E2.
 
 1. [x] Measure the real WiFi build → keep the default layout, or switch to `partitions.csv`
    (USB flash once, GIFs pushed again, frame cap)
-2. [ ] `POST /update` + rollback check → curl a `.bin`; a broken `.bin` rolls back
+2. [x] `POST /update` + rollback check → curl a `.bin`; a broken `.bin` rolls back
 3. [ ] CI firmware job + `fw/<tag>/emocar.bin` mirrored to Pages
 4. [ ] Firmware dropdown in the Page (Releases API, older-version confirm, hard floor)
 

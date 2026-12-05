@@ -28,7 +28,7 @@ help:
 	@echo "           (make run serves it at /app/; open http://<car>/?app=http://<this PC>:8080/app/)"
 	@echo "app        the whole web app in one folder, as Pages serves it: make app OUT=dir"
 	@echo "clean      remove the binary and dist/"
-	@echo "dist       cross-compile release archives into dist/ [VERSION=v0.1.0]"
+	@echo "dist       cross-compile the release binaries into dist/ [VERSION=v0.4.0]"
 
 build:
 	go build -o emocar-server .
@@ -84,24 +84,19 @@ clean:
 # ---------------- release packaging ----------------
 
 VERSION   ?= dev
-# os/arch pairs; windows binaries get .exe, unix archives are .tar.gz, windows .zip
-PLATFORMS := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64
+# One bare binary per target, named as the releases name them: <ver>_server_<os>_<arch>[.exe].
+# No macOS: the USB port lookup (go.bug.st/serial/enumerator) needs cgo there, so it can't
+# be cross-compiled; build it on the Mac.
+PLATFORMS := linux/amd64 linux/arm64 windows/amd64
 
 dist:
 	rm -rf dist && mkdir -p dist
 	@set -e; for p in $(PLATFORMS); do \
 	  os=$${p%/*}; arch=$${p#*/}; ext=; [ "$$os" = windows ] && ext=.exe; \
-	  name=emocar-server_$(VERSION)_$${os}_$${arch}; \
 	  echo "  $$os/$$arch"; \
-	  mkdir -p dist/$$name; \
 	  CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch go build -trimpath -ldflags '-s -w' \
-	    -o dist/$$name/emocar-server$$ext .; \
-	  cp README.md dist/$$name/; \
-	  if [ "$$os" = windows ]; then (cd dist && zip -qr $$name.zip $$name); \
-	  else tar -czf dist/$$name.tar.gz -C dist $$name; fi; \
-	  rm -rf dist/$$name; \
+	    -o dist/$(VERSION)_server_$${os}_$${arch}$$ext .; \
 	done
-	cd dist && sha256sum * > SHA256SUMS
 	@ls -lh dist
 
 # ---------------- talking to the car ----------------

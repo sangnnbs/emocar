@@ -1,16 +1,72 @@
-# Push a tag like v0.2.0 and this builds emocar-server for
-# Linux/macOS/Windows and attaches the archives to a GitHub Release.
+# Push a tag like v0.4.0 and this builds the firmware and emocar-server, then opens a DRAFT
+# release with the files attached:
+#   <tag>_firmware_esp32c3_app.bin    WiFi build — what the Page sends to a car (POST /update)
+#   <tag>_firmware_esp32c3_full.bin   the whole 4 MB flash, for a blank board over USB
+#   <tag>_server_<os>_<arch>[.exe]    Linux x64 / ARM64, Windows x64
+# Nothing is public until the draft is published by hand: write the notes, then publish.
+# Publishing starts pages.yml, which copies the app firmware to fw/<tag>/emocar.bin.
+# A tag with a "-" (v0.4.0-rc1) makes a pre-release.
+# Run by hand (workflow_dispatch) it only builds: the files are on the run's page, version "dev".
 name: release
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'dev' }}
 
 jobs:
-  release:
+  firmware:
+    runs-on: ubuntu-latest
+    env:
+      # The versions the desk builds use. No cache: a tag's run can't read another tag's
+      # cache, so it would never be hit.
+      ARDUINO_CLI: 1.6.0
+      ESP32_CORE: 3.3.11
+      U8G2: 2.36.19
+      ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+    steps:
+      # arduino-cli wants the sketch folder named after emocar.ino.
+      - uses: actions/checkout@v4
+        with:
+          path: emocar
+
+      - name: Install arduino-cli, the ESP32 core and U8g2
+        run: |
+          curl -fsSL "https://github.com/arduino/arduino-cli/releases/download/v$ARDUINO_CLI/arduino-cli_${ARDUINO_CLI}_Linux_64bit.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP" arduino-cli
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          export PATH="$RUNNER_TEMP:$PATH"
+          arduino-cli core update-index
+          arduino-cli core install "esp32:esp32@$ESP32_CORE"
+          arduino-cli lib update-index
+          arduino-cli lib install "U8g2@$U8G2"
+
+      # Same line as the README's desk build, plus WiFi on and the tag as the version.
+      # The build fails by itself when the firmware is larger than the 1.5 MB slot.
+      - name: Build
+        run: |
+          arduino-cli compile --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc \
+            --build-property upload.maximum_size=1572864 \
+            --build-property "compiler.cpp.extra_flags=-DWIFI_ENABLED=1 -DFW_VERSION=\"$VERSION\"" \
+            --output-dir "$RUNNER_TEMP/fw" emocar
+          mkdir dist
+          cp "$RUNNER_TEMP/fw/emocar.ino.bin"        "dist/${VERSION}_firmware_esp32c3_app.bin"
+          cp "$RUNNER_TEMP/fw/emocar.ino.merged.bin" "dist/${VERSION}_firmware_esp32c3_full.bin"
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: dist/*
+          if-no-files-found: error
+
+  server:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,19 +74,38 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
 
       - name: Test
         working-directory: server
         run: go vet ./... && go test ./...
 
-      - name: Build archives
+      - name: Build
         working-directory: server
-        run: make dist VERSION=${{ github.ref_name }}
+        run: make dist VERSION="$VERSION"
 
-      - name: Create release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server
+          path: server/dist/*
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [firmware, server]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Open the draft release
         env:
           GH_TOKEN: ${{ github.token }}
+          PRERELEASE: ${{ contains(github.ref_name, '-') && '--prerelease' || '' }}
         run: |
-          gh release create "${{ github.ref_name }}" server/dist/* \
-            --title "emocar-server ${{ github.ref_name }}" \
-            --generate-notes
+          gh release create "$VERSION" dist/* --repo "$GITHUB_REPOSITORY" \
+            --draft --verify-tag --title "$VERSION" --generate-notes $PRERELEASE
