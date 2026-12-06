@@ -248,10 +248,14 @@ with USB hidden. C4 needs E2.
 1. [x] Measure the real WiFi build → keep the default layout, or switch to `partitions.csv`
    (USB flash once, GIFs pushed again, frame cap)
 2. [x] `POST /update` + rollback check → curl a `.bin`; a broken `.bin` rolls back
-3. [ ] CI firmware job + `fw/<tag>/emocar.bin` mirrored to Pages
-4. [ ] Firmware dropdown in the Page (Releases API, older-version confirm, hard floor)
+3. [x] CI firmware job + `fw/<tag>/emocar.bin` mirrored to Pages
+4. [x] Firmware dropdown in the Page (Releases API, older-version confirm, hard floor)
 
-**Done:** update and go back a version from the Page.
+**Done:** update and go back a version from the Page. 2026-12-06: a car updated to
+`v0.4.0-rc2` from the Page at github.io.
+
+Not yet tested at github.io: going back a version — one release with WiFi firmware is
+published. Done on a local copy of the Page with test builds.
 
 ### D. Touch pad
 
