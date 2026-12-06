@@ -3,7 +3,9 @@
 #               (app.js, qgif.wasm…) next to it for the state cards
 #   app/dev/    from main — what a desk build of the firmware (FW_VERSION "dev") loads
 #   app/<tag>/  from every release tag that has web/app.js — what that release's firmware loads
+#   fw/<tag>/emocar.bin  every published release's WiFi firmware, for the Page to send to a car
 # The whole site is rebuilt on every run, so each deploy carries every version again.
+# "main" above is the `ref` input when a run by hand names another branch.
 name: pages
 
 on:
@@ -20,7 +22,14 @@ on:
       - .github/workflows/pages.yml
   release:
     types: [published]
+  # Run by hand, `ref` can name a branch whose Page is to be tried at the real address before
+  # it merges. That branch must also be allowed to deploy (Settings → Environments →
+  # github-pages), and its Page stays live until the next run from main.
   workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or tag the Page and app/dev/ are built from
+        default: main
 
 permissions:
   contents: read
@@ -35,10 +44,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      # main, also when a release triggers the run: app/dev/ is always main's app.
+      # main, also when a release triggers the run: app/dev/ is main's app. Only a run by
+      # hand can name another ref.
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ inputs.ref || 'main' }}
           fetch-depth: 0
 
       - uses: actions/setup-go@v5
@@ -58,6 +68,27 @@ jobs:
             make -C "$RUNNER_TEMP/src-$tag/server" app OUT="$site/app/$tag"
           done
           find "$site" -type f | sort
+
+      # Release downloads send no CORS header, so the Page can't fetch them: the app
+      # firmware of every published release is copied here. Nothing older than FW_FLOOR,
+      # the first WiFi release: USB-only firmware on a car with no USB port could never be
+      # updated again.
+      - name: Mirror the firmware
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FW_FLOOR: v0.4.0
+        run: |
+          site="$RUNNER_TEMP/site"
+          gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[] | select(.draft | not)
+              | .tag_name as $t | .assets[] | select(.name | endswith("_firmware_esp32c3_app.bin"))
+              | "\($t) \(.name)"' |
+          while read -r tag name; do
+            [ "$(printf '%s\n' "$FW_FLOOR" "$tag" | sort -V | head -n 1)" = "$FW_FLOOR" ] || continue
+            mkdir -p "$site/fw/$tag"
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$name" \
+              --output "$site/fw/$tag/emocar.bin"
+          done
+          ls -l "$site"/fw/*/emocar.bin 2>/dev/null || echo "no release with WiFi firmware yet"
 
       - uses: actions/upload-pages-artifact@v5
         with:

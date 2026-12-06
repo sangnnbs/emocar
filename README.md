@@ -13,14 +13,14 @@ Plug the car in over USB. The server opens http://localhost:8080 in your browser
 Download from https://github.com/sangnnbs/emocar/releases and put the file in a folder of
 its own: the server keeps your GIF library in `gifs/` next to it.
 
-Windows x64: double-click `emocar-server_<ver>_windows_amd64.exe`. SmartScreen warns
+Windows x64: double-click `<ver>_server_windows_amd64.exe`. SmartScreen warns
 because it is unsigned: **More info → Run anyway**. Close the console window to stop it.
 
 Linux x64 / ARM64 (Ctrl+C stops it):
 
 ```text
-chmod +x emocar-server_<ver>_linux_amd64
-./emocar-server_<ver>_linux_amd64
+chmod +x <ver>_server_linux_amd64
+./<ver>_server_linux_amd64
 ```
 
 Once per Linux PC, so the server can open the USB port (log out and back in after):
@@ -96,18 +96,32 @@ opens hotspot `emocar-xxxx` (password `emocar-setup`); join it, pick the home Wi
 page at `http://192.168.4.1`, and the OLED shows the car's IP. The car saves that WiFi and
 rejoins it at every boot; if it can't within 15 s, the hotspot opens again.
 
+Firmware over WiFi (a WiFi build on a car that already runs one): send the app `.bin` as the
+raw body, then ask for `/status` once.
+
+```text
+curl --data-binary @emocar.ino.bin http://emocar-xxxx.local/update
+curl http://emocar-xxxx.local/status
+```
+
+The car writes the spare firmware slot, checks the image and restarts into it; GIFs, state
+settings and the saved WiFi stay. The new firmware is on trial until the car answers that
+`/status`: a reset before then — a crash at boot, or a power cycle — brings the previous
+firmware back. A file that is not an app firmware (the `_full.bin`, a cut-off download) is
+refused and nothing changes. A browser may send an update only from the Page.
+
 Each car gets a printed sticker, `qr/emocar-xxxx.svg`: the QR (`WIFI:T:WPA;S:emocar-xxxx;P:emocar-setup;;`,
 made with `qrencode -t SVG -l M -m 2 --svg-path`), the name, the password and the setup address.
 
 From a release `.bin`:
 
-- `emocar-firmware_<ver>_esp32c3_app.bin` at `0x10000` updates a car and keeps its GIFs
+- `<ver>_firmware_esp32c3_app.bin` at `0x10000` updates a car and keeps its GIFs
   and /configs values.
-- `emocar-firmware_<ver>_esp32c3_full.bin` at `0x0` is for a blank board. It covers the
+- `<ver>_firmware_esp32c3_full.bin` at `0x0` is for a blank board. It covers the
   whole 4 MB, so it wipes them.
 
 ```text
-esptool --chip esp32c3 -p /dev/ttyACM0 write_flash 0x10000 emocar-firmware_<ver>_esp32c3_app.bin
+esptool --chip esp32c3 -p /dev/ttyACM0 write_flash 0x10000 <ver>_firmware_esp32c3_app.bin
 ```
 
 No install: https://espressif.github.io/esptool-js/ in Chrome/Edge → Connect → file + offset

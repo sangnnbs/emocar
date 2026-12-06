@@ -9,6 +9,9 @@
 #include <Preferences.h>
 #include <LittleFS.h>
 #include <StreamString.h>
+#include <Update.h>
+#include <esp_ota_ops.h>
+#include <esp_app_format.h>
 #include <uri/UriBraces.h>
 #include "net.h"
 #include "anim.h"
@@ -29,7 +32,7 @@ static Mode mode = SETUP;
 static Join join = J_IDLE;
 static String trySsid, tryPass;
 static const char *failWhy = "";
-static uint32_t joinStart, doneAt, forgetAt;
+static uint32_t joinStart, doneAt, forgetAt, rebootAt;
 static bool online, stationSeen;
 static uint32_t msgShownAt;
 
@@ -105,6 +108,11 @@ static void handleStatus() {
   statusJson(body, sizeof body);
   server.sendHeader("Cache-Control", "no-store");
   sendJson(body);
+  // The first answer after boot ends an updated firmware's trial (verifyRollbackLater in
+  // emocar.ino): the car started and can be reached, so it can be updated again. It may
+  // still be waiting for its gyro: setup() serves WiFi during that wait.
+  static bool confirmed;
+  if (!confirmed) { confirmed = true; esp_ota_mark_app_valid_cancel_rollback(); }
 }
 
 static void sendCfg() {
@@ -214,6 +222,67 @@ static void animPost() {
   sendJson(String("{\"frames\":") + info.frames + ",\"bytes\":" + len + "}");
 }
 
+// ---------- firmware update ----------
+// The raw body is a firmware .bin, written to the spare app slot as it arrives. The slot
+// becomes the boot slot only after the whole image passes its hash check, so a refused or
+// broken upload leaves the running firmware as it was.
+static bool upStarted, upForbidden;
+static int upPct;
+
+static void updateFail(const char *why) {
+  snprintf(upErr, sizeof upErr, "%s", why);
+  if (Update.isRunning()) Update.abort();
+}
+
+static void updateBody() {
+  if (isMultipart()) return;
+  HTTPRaw &r = server.raw();
+  if (r.status == RAW_START) {
+    upErr[0] = 0; upStarted = true; upForbidden = false; upPct = 0;
+    String origin = server.header("Origin");
+    if (origin.length() && origin != UPDATE_ORIGIN) { upForbidden = true; updateFail("origin not allowed"); }
+    else if (rebootAt) updateFail("restarting into the last update");
+    else if (!server.clientContentLength()) updateFail("no firmware in the request");
+    else if (!Update.begin(server.clientContentLength())) updateFail(Update.errorString());
+    else animMessage("UPDATING", "firmware", "0%");
+  } else if (r.status == RAW_WRITE) {
+    if (upErr[0]) return;
+    if (r.totalSize == r.currentSize) {          // first piece: an app has its descriptor here,
+      uint32_t magic = 0;                        // a full-flash image starts with the bootloader
+      const size_t at = sizeof(esp_image_header_t) + sizeof(esp_image_segment_header_t);
+      if (r.currentSize >= at + sizeof magic) memcpy(&magic, r.buf + at, sizeof magic);
+      if (magic != ESP_APP_DESC_MAGIC_WORD) { updateFail("not an app firmware file"); return; }
+    }
+    if (Update.write(r.buf, r.currentSize) != r.currentSize) { updateFail(Update.errorString()); return; }
+    int pct = Update.progress() * 100 / Update.size();
+    if (pct / 10 != upPct / 10) {
+      char l3[8]; snprintf(l3, sizeof l3, "%d%%", pct);
+      animMessage("UPDATING", "firmware", l3);
+    }
+    upPct = pct;
+  } else if (r.status == RAW_ABORTED) {          // the client went away: no reply, old firmware stays
+    if (Update.isRunning()) Update.abort();
+    upStarted = false;
+    animShow(motionGet().state);
+  }
+}
+
+static void updatePost() {
+  if (isMultipart()) { server.send(415, "text/plain", "send the .bin as the raw body"); return; }
+  if (!upStarted) { server.send(400, "text/plain", "no firmware in the request"); return; }
+  upStarted = false;
+  if (!upErr[0] && !Update.end()) updateFail(Update.errorString());
+  if (upErr[0]) {
+    if (upForbidden) animShow(motionGet().state);
+    else showMsg("UPDATE FAILED", upErr, "", millis());
+    server.send(upForbidden ? 403 : 400, "text/plain", upErr);
+    return;
+  }
+  animMessage("UPDATED", "restarting", "");
+  rebootAt = millis() | 1;
+  sendJson("{\"ok\":true}");
+}
+
 static void handleOther() {
   if (server.method() == HTTP_OPTIONS) { server.send(204); return; }
   if (mode != SETUP) { server.send(404, "text/plain", "Not found"); return; }
@@ -285,8 +354,9 @@ void netBegin() {
   server.on("/wifi/forget", HTTP_POST, handleForget);
   server.on(UriBraces("/anim/{}"), HTTP_GET, handleAnim);
   server.on(UriBraces("/anim/{}"), HTTP_POST, animPost, animBody);
-  const char *headers[] = {"Content-Type"};
-  server.collectHeaders(headers, 1);
+  server.on("/update", HTTP_POST, updatePost, updateBody);
+  const char *headers[] = {"Content-Type", "Origin"};
+  server.collectHeaders(headers, 2);
   server.onNotFound(handleOther);
   server.enableCORS();
   server.begin();
@@ -352,11 +422,19 @@ static void tickOnline(uint32_t now) {
 }
 
 void netTick(uint32_t now) {
+  // An update was accepted: let the reply leave, tell the WiFi the car is going, then boot
+  // the new firmware. millis() here, not `now`: an upload keeps handleClient() busy for
+  // seconds, so the `now` of the tick that took it is long past.
+  if (rebootAt && (int32_t)(millis() - rebootAt) >= UPDATE_REBOOT_MS) {
+    WiFi.disconnect();
+    delay(100);
+    ESP.restart();
+  }
   if (mode == JOINING) tickJoining(now);
   else if (mode == SETUP) tickSetup(now);
   else tickOnline(now);
   server.handleClient();
-  if (msgShownAt && now - msgShownAt >= WIFI_IP_SHOW_MS) {
+  if (msgShownAt && (int32_t)(now - msgShownAt) >= WIFI_IP_SHOW_MS) {   // signed: `now` is stale after an upload
     msgShownAt = 0;
     animShow(motionGet().state);
   }
