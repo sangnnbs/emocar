@@ -4,6 +4,8 @@ A face on the car that reacts to how it moves. ESP32-C3 Super Mini + L3G4200D (G
 + SH1106 1.3" OLED on one I²C bus (SDA GPIO8 / SCL GPIO9, see [wiring.md](wiring.md)).
 A PC web UI (`server/`) picks a GIF for each state and sends it to the car over USB.
 
+Got a car and want to use it? See [INSTRUCTION.md](INSTRUCTION.md).
+
 ## How to run
 
 Plug the car in over USB. The server opens http://localhost:8080 in your browser.
