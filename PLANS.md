@@ -162,11 +162,15 @@ sequenceDiagram
   on a car with no USB would end its updates for good.
 - **Rollback (C2, 2026-12-05):** core 3.3.11 has `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`.
   The sketch defines `verifyRollbackLater()` → `true` and marks the new firmware valid at
-  the first `GET /status` it answers: `setup()` finished and the car can be reached, so it
-  can be updated again. Any reset before that boots the previous firmware. Chosen over
+  the first `GET /status` it answers: the car started and can be reached, so it can be
+  updated again. Any reset before that boots the previous firmware. Chosen over
   "display and gyro start": the display can't report a failure and a Normal-only car never
   starts the gyro. A build without WiFi sent by mistake never answers, so a power cycle
   undoes it.
+- **Waiting for the gyro at boot** (a car held in the hand can't be calibrated; a gyro
+  that doesn't answer is retried forever): the car serves USB and WiFi during that wait.
+  Before 2026-12-05 it served nothing, so a car updated while held answered 40 s late —
+  the Page gives up after 60 s — and a car with a dead gyro could not be updated at all.
 - **Cost of that rule:** new firmware that is fine but can't get on the WiFi (the car fell
   back to the setup hotspot) is also undone by the next power cycle. The Page polls
   `/status` anyway; by curl, ask for it once after the update.

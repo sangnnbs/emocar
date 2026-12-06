@@ -47,6 +47,22 @@ extern "C" bool verifyRollbackLater() { return true; }
 
 static bool gyroOn;                // decided at boot from the saved config
 
+// setup() can wait a long time: for a gyro that doesn't answer, or for the car to be put
+// down so the gyro can be calibrated. USB and WiFi are served meanwhile, as loop() does:
+// a car held in the hand after an update still answers /status, and a car with a dead
+// gyro can still be given new firmware.
+static void serve() {
+  animTick();
+  cmdPoll();
+#if WIFI_ENABLED
+  netTick(millis());
+#endif
+}
+
+static void serveFor(uint32_t ms) {
+  for (uint32_t t0 = millis(); millis() - t0 < ms; delay(2)) serve();
+}
+
 static void showNoData() {
   DBG("gyro: no samples — check wiring (SDA 8 / SCL 9)\n");
   animMessage("GYRO ERROR", "no data", "check wiring");
@@ -61,7 +77,7 @@ static void gyroUp() {
     DBG("gyro: %s (got 0x%02X), retry in %d ms\n", gyroErrorText(e), who, GYRO_RETRY_MS);
     char l2[24]; snprintf(l2, sizeof l2, "got 0x%02X", who);
     animMessage("GYRO ERROR", gyroErrorText(e), l2);
-    delay(GYRO_RETRY_MS);
+    serveFor(GYRO_RETRY_MS);
   }
 }
 
@@ -73,6 +89,7 @@ static bool calibrate() {
   float blk[CALIB_BLOCKS][3];
   bool waiting = false;
   for (int b = 0; ; b++) {
+    serve();                                     // between blocks: a slow request can't empty one
     long sx = 0, sy = 0, sz = 0; int n = 0;
     uint32_t t0 = millis();
     while (millis() - t0 < CALIB_BLOCK_MS) {
@@ -124,7 +141,7 @@ void setup() {
     for (;;) {
       gyroUp();
       if (calibrate()) break;
-      delay(GYRO_RETRY_MS);
+      serveFor(GYRO_RETRY_MS);
     }
   }
 

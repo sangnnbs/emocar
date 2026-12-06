@@ -109,7 +109,8 @@ static void handleStatus() {
   server.sendHeader("Cache-Control", "no-store");
   sendJson(body);
   // The first answer after boot ends an updated firmware's trial (verifyRollbackLater in
-  // emocar.ino): setup() finished and the car can be reached, so it can be updated again.
+  // emocar.ino): the car started and can be reached, so it can be updated again. It may
+  // still be waiting for its gyro: setup() serves WiFi during that wait.
   static bool confirmed;
   if (!confirmed) { confirmed = true; esp_ota_mark_app_valid_cancel_rollback(); }
 }
