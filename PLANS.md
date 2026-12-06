@@ -188,7 +188,8 @@ sequenceDiagram
 | `release.yml` | on tag `v*`: builds the firmware (arduino-cli 1.6.0, core 3.3.11, U8g2 2.36.19 pinned; `WIFI_ENABLED=1`, the tag as `FW_VERSION`) and the Go server (Linux x64/ARM64, Windows x64), opens a **draft** release with the files. By dispatch: builds only, version `dev` |
 
 Release steps: push the tag → check the draft, write the notes → publish. Publishing starts
-`pages.yml`, which puts the firmware where the Page can fetch it.
+`pages.yml`, which puts the firmware where the Page can fetch it. Then check that
+`fw/<tag>/emocar.bin` is served (see Open — Pages after a release).
 
 - No `~/.arduino15` cache: a tag's run can only read its own tag's cache (or `main`'s), and
   releases are months apart, so it would never be hit. The install is paid on each release.
@@ -240,7 +241,7 @@ over WiFi. `/dashboard` and Export stay in the Go server.
 No USB link in the Page (dropped 2026-12-05): production cars hide the USB port, and the Go
 server already covers USB for development.
 
-### C. Firmware from a browser
+### C. Firmware from a browser — done 2026-12-06 (PRs #18, #19)
 
 **Needs:** C1 after the WiFi code is near its final size (E1, E4) and before a car ships
 with USB hidden. C4 needs E2.
@@ -251,11 +252,11 @@ with USB hidden. C4 needs E2.
 3. [x] CI firmware job + `fw/<tag>/emocar.bin` mirrored to Pages
 4. [x] Firmware dropdown in the Page (Releases API, older-version confirm, hard floor)
 
-**Done:** update and go back a version from the Page. 2026-12-06: a car updated to
-`v0.4.0-rc2` from the Page at github.io.
-
-Not yet tested at github.io: going back a version — one release with WiFi firmware is
-published. Done on a local copy of the Page with test builds.
+**Done:** update and go back a version from the Page. 2026-12-06, released as `v0.4.0`, on
+the Page at github.io: `v0.4.0-rc2` → `v0.4.0` → back to `v0.4.0-rc2` (the older-version
+confirm: cancel changes nothing, accept updates) → `v0.4.0`. 29–41 s each: 16–32 s sending,
+the car answers 5–12 s after its reply. Faces and state settings byte-identical afterwards.
+The first two were done in Vietnamese: labels, progress texts and the confirm read right.
 
 ### D. Touch pad
 
@@ -281,6 +282,10 @@ published. Done on a local copy of the Page with test builds.
   firmware; it reads `api` from `/status`. How old an API it still supports is open.
 - **Firmware over USB from the Page** — needs a flasher in the browser (e.g. esptool-js);
   not agreed.
+- **Pages after a release** — publishing `v0.4.0` started a Pages run that built
+  `fw/v0.4.0/emocar.bin` and reported a successful deploy, but the site answered 404 for it
+  for more than 4 minutes. A run of `pages.yml` by hand served it 30 s later. Seen once, not
+  explained; that deploy was of the same commit `main` had deployed 4 minutes before.
 - **Range** — C3 Super Mini antennas are often weak; measure on the car.
 - **Home AP on channel 13** — after one flash the car fell back to the hotspot until RST;
   suspected channel 13 on the 2.4 GHz home AP.
