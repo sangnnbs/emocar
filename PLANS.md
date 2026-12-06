@@ -62,8 +62,14 @@ stateDiagram-v2
 Built today: the A3 behaviour (boot joins the saved WiFi, falls back to Setup after 15 s).
 The touch transitions come with feature D.
 
-- Per-car names from the chip ID; one printed QR sticker per car (name, password,
-  `http://192.168.4.1`). No captive popup on the Samsung A50, so the sticker carries the URL.
+- Per-car names from the chip ID (`emocar-xxxx`); one printed QR sticker per car (name,
+  password, `http://192.168.4.1`). No captive popup on the Samsung A50, so the sticker
+  carries the URL.
+- **A car can be renamed (feature F, planned 2026-12-06):** `NAME <name>` over USB, 1–15 of
+  `a-z 0-9 -`. The name is the hotspot and the `<name>.local` address, so it is saved on the
+  car and read at boot; the car restarts into a new one (same path as an update's restart).
+  It has its own `nvs` namespace: Forget WiFi clears `wifi`, and the name must outlive that.
+  USB only — a car is named on the desk, before its port is hidden and its sticker printed.
 - **The face never stops:** joining is a step in `loop()`, and nothing reboots (a reboot
   recalibrates the gyro).
 - No password on the car's API on the home WiFi — accepted for friends.
@@ -106,7 +112,7 @@ So the sketch folder carries its own table, which arduino-cli picks up by itself
 
 | Partition | Offset | Size | Holds |
 |---|---|---|---|
-| nvs | 0x9000 | 20 KB | saved WiFi |
+| nvs | 0x9000 | 20 KB | saved WiFi, the car's name |
 | otadata | 0xe000 | 8 KB | which app slot boots |
 | app0 | 0x10000 | 1.5 MB | firmware |
 | app1 | 0x190000 | 1.5 MB | firmware (update target) |
@@ -257,6 +263,26 @@ the Page at github.io: `v0.4.0-rc2` → `v0.4.0` → back to `v0.4.0-rc2` (the o
 confirm: cancel changes nothing, accept updates) → `v0.4.0`. 29–41 s each: 16–32 s sending,
 the car answers 5–12 s after its reply. Faces and state settings byte-identical afterwards.
 The first two were done in Vietnamese: labels, progress texts and the confirm read right.
+
+### F. Car name — release v0.4.1
+
+**Needs:** A. Why: the prototype car is `emocar-proto`, not `emocar-afa8`. A released
+firmware must carry the feature, or an update from the Page gives the car its chip name back.
+
+1. [ ] `NAME <name>` over USB: saved, the car restarts with that hotspot; `NAME` prints it;
+   anything but 1–15 of `a-z 0-9 -` is refused → rename the prototype, scan for the hotspot
+2. [ ] Sticker `qr/emocar-proto.svg`; README: how to name a car
+3. [ ] Release `v0.4.1` (tag → draft → notes → publish) → `fw/v0.4.1/emocar.bin` served by
+   Pages, byte-identical to the release file
+4. [ ] The prototype on the released `v0.4.1` (app file over USB at `0x10000`) → still
+   `emocar-proto`
+5. [ ] With the prototype on the home WiFi: `emocar-proto.local` resolves; the name stays
+   after Forget WiFi and after an update from the Page
+
+**Done:** a renamed car keeps its name through an update from the Page.
+
+Built on branch `car-name` and tested on the prototype with a desk build, 2026-12-06: steps
+1 and 2. Not in v0.4.1: the name in `/status`, showing or setting it from the Page.
 
 ### D. Touch pad
 
