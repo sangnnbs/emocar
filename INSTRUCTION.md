@@ -216,7 +216,8 @@ Yes. The faces react to movement with or without WiFi. WiFi is only for changing
 settings and firmware.
 
 **Does WiFi use the battery?**
-Yes, the radio takes about half of it, and for now it can't be switched off.
+Yes, the radio takes about half of it, and for now it can't be switched off. A touch pad
+that turns WiFi on and off is planned, not built yet.
 
 ### The Page
 
@@ -239,8 +240,9 @@ own. Don't put the car on a WiFi you share with strangers.
 It is saved on the car only and never sent anywhere else. **Forget WiFi** erases it.
 
 **Can I rename the car?**
-Not from the Page. It is done over USB before the car is closed: see
-[README.md](README.md). A renamed car needs a new sticker.
+Not yet. Renaming is still in development and is not in a released version. It will be
+done over USB before the car is closed, not from the Page, and a renamed car will need a
+new sticker.
 
 ### Faces and settings
 
