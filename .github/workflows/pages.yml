@@ -5,6 +5,7 @@
 #   app/<tag>/  from every release tag that has web/app.js — what that release's firmware loads
 #   fw/<tag>/emocar.bin  every published release's WiFi firmware, for the Page to send to a car
 # The whole site is rebuilt on every run, so each deploy carries every version again.
+# "main" above is the `ref` input when a run by hand names another branch.
 name: pages
 
 on:
@@ -21,7 +22,14 @@ on:
       - .github/workflows/pages.yml
   release:
     types: [published]
+  # Run by hand, `ref` can name a branch whose Page is to be tried at the real address before
+  # it merges. That branch must also be allowed to deploy (Settings → Environments →
+  # github-pages), and its Page stays live until the next run from main.
   workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or tag the Page and app/dev/ are built from
+        default: main
 
 permissions:
   contents: read
@@ -36,10 +44,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      # main, also when a release triggers the run: app/dev/ is always main's app.
+      # main, also when a release triggers the run: app/dev/ is main's app. Only a run by
+      # hand can name another ref.
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ inputs.ref || 'main' }}
           fetch-depth: 0
 
       - uses: actions/setup-go@v5
