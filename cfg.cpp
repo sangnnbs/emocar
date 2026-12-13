@@ -4,6 +4,7 @@
 #include <LittleFS.h>
 #include <math.h>
 #include "cfg.h"
+#include "touch.h"
 
 MotionCfg cfg = CFG_DEFAULTS;
 
@@ -37,6 +38,15 @@ static const Field FIELDS[] = {
   FI(HAND_QUIET_MS,   handQuietMs,   0, 5000),
   FF(STILL_RMS,       stillRms,      0.1f, 50),
   FI(HAND_SETTLE_MS,  handSettleMs,  0, 30000),
+  FI(TOUCH_TAP_MAX_MS, touchTapMaxMs, 50, 5000),
+  FI(TOUCH_TAP_GAP_MS, touchTapGapMs, 50, 5000),
+  FI(TOUCH_HOLD_MS,    touchHoldMs,   200, 60000),
+  FI(TOUCH_LONG_MS,    touchLongMs,   400, 120000),
+  FI(TOUCH_TAP_DO,     touchTapDo,    0, TOUCH_ACTION_COUNT - 1),
+  FI(TOUCH_DOUBLE_DO,  touchDoubleDo, 0, TOUCH_ACTION_COUNT - 1),
+  FI(TOUCH_TRIPLE_DO,  touchTripleDo, 0, TOUCH_ACTION_COUNT - 1),
+  FI(TOUCH_HOLD_DO,    touchHoldDo,   0, TOUCH_ACTION_COUNT - 1),
+  FI(TOUCH_LONG_DO,    touchLongDo,   0, TOUCH_ACTION_COUNT - 1),
 };
 static const int NFIELDS = sizeof FIELDS / sizeof FIELDS[0];
 static_assert(sizeof(MotionCfg) == sizeof FIELDS / sizeof FIELDS[0] * 4,
@@ -51,7 +61,8 @@ static void put(MotionCfg &c, const Field &f, float v) {
   if (f.isFloat) *(float *)p = v; else *(uint32_t *)p = (uint32_t)v;
 }
 
-// The cross-field rules: each one, broken, makes a state flicker or never end.
+// The cross-field rules: each one, broken, makes a state flicker or never end, or a
+// gesture impossible.
 static bool check(const MotionCfg &c, char *err, size_t errLen) {
   for (int i = 0; i < NFIELDS; i++) {
     float v = get(c, FIELDS[i]);
@@ -63,6 +74,8 @@ static bool check(const MotionCfg &c, char *err, size_t errLen) {
   const char *why = !(c.fastExitRms < c.fastEnterRms)  ? "FAST_EXIT_RMS must be below FAST_ENTER_RMS"
                   : !(c.shakeRearmDps < c.shakeDps)    ? "SHAKE_REARM_DPS must be below SHAKE_DPS"
                   : !(c.dizzyAfterMs >= c.exitHoldMs)  ? "DIZZY_AFTER_MS must be at least EXIT_HOLD_MS"
+                  : !(c.touchTapMaxMs < c.touchHoldMs) ? "TOUCH_TAP_MAX_MS must be below TOUCH_HOLD_MS"
+                  : !(c.touchHoldMs < c.touchLongMs)   ? "TOUCH_HOLD_MS must be below TOUCH_LONG_MS"
                   : nullptr;
   if (why) snprintf(err, errLen, "%s", why);
   return !why;

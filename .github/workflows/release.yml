@@ -1,6 +1,6 @@
 # Push a tag like v0.4.0 and this builds the firmware and emocar-server, then opens a DRAFT
 # release with the files attached:
-#   <tag>_firmware_esp32c3_app.bin    WiFi build — what the Page sends to a car (POST /update)
+#   <tag>_firmware_esp32c3_app.bin    what the Page sends to a car (POST /update)
 #   <tag>_firmware_esp32c3_full.bin   the whole 4 MB flash, for a blank board over USB
 #   <tag>_server_<os>_<arch>[.exe]    Linux x64 / ARM64, Windows x64
 # Nothing is public until the draft is published by hand: write the notes, then publish.
@@ -47,13 +47,13 @@ jobs:
           arduino-cli lib update-index
           arduino-cli lib install "U8g2@$U8G2"
 
-      # Same line as the README's desk build, plus WiFi on and the tag as the version.
+      # Same line as the README's desk build, plus the tag as the version.
       # The build fails by itself when the firmware is larger than the 1.5 MB slot.
       - name: Build
         run: |
           arduino-cli compile --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc \
             --build-property upload.maximum_size=1572864 \
-            --build-property "compiler.cpp.extra_flags=-DWIFI_ENABLED=1 -DFW_VERSION=\"$VERSION\"" \
+            --build-property "compiler.cpp.extra_flags=-DFW_VERSION=\"$VERSION\"" \
             --output-dir "$RUNNER_TEMP/fw" emocar
           mkdir dist
           cp "$RUNNER_TEMP/fw/emocar.ino.bin"        "dist/${VERSION}_firmware_esp32c3_app.bin"

@@ -1,4 +1,5 @@
-// cfg.h — the state conditions, changeable at runtime from the server's /configs page.
+// cfg.h — the state conditions and the touch pad's gestures, changeable at runtime from
+// the server's /configs page.
 //
 // Every field is named after its config.h macro, and that macro stays its default ("the
 // sketch"). The live values are kept in CFG_PATH, stamped with a hash of the defaults the
@@ -30,6 +31,8 @@ struct MotionCfg {
   float    handTiltDeg;                 uint32_t handTiltMs, handRollMs;
   float    handQuietDps;                uint32_t handQuietMs;
   float    stillRms;                    uint32_t handSettleMs;
+  uint32_t touchTapMaxMs, touchTapGapMs, touchHoldMs, touchLongMs;
+  uint32_t touchTapDo, touchDoubleDo, touchTripleDo, touchHoldDo, touchLongDo;  // TouchAction
 };
 
 static const MotionCfg CFG_DEFAULTS = {
@@ -41,12 +44,16 @@ static const MotionCfg CFG_DEFAULTS = {
   HAND_TILT_DEG, HAND_TILT_MS, HAND_ROLL_MS,
   HAND_QUIET_DPS, HAND_QUIET_MS,
   STILL_RMS, HAND_SETTLE_MS,
+  TOUCH_TAP_MAX_MS, TOUCH_TAP_GAP_MS, TOUCH_HOLD_MS, TOUCH_LONG_MS,
+  TOUCH_TAP_DO, TOUCH_DOUBLE_DO, TOUCH_TRIPLE_DO, TOUCH_HOLD_DO, TOUCH_LONG_DO,
 };
 
 // The rules cfgSet() enforces at runtime, checked on the defaults at compile time.
 static_assert(FAST_EXIT_RMS < FAST_ENTER_RMS, "FAST_EXIT_RMS must be below FAST_ENTER_RMS");
 static_assert(SHAKE_REARM_DPS < SHAKE_DPS, "SHAKE_REARM_DPS must be below SHAKE_DPS");
 static_assert(DIZZY_AFTER_MS >= EXIT_HOLD_MS, "DIZZY_AFTER_MS includes EXIT_HOLD_MS");
+static_assert(TOUCH_TAP_MAX_MS < TOUCH_HOLD_MS, "TOUCH_TAP_MAX_MS must be below TOUCH_HOLD_MS");
+static_assert(TOUCH_HOLD_MS < TOUCH_LONG_MS, "TOUCH_HOLD_MS must be below TOUCH_LONG_MS");
 
 extern MotionCfg cfg;                 // what motion.cpp runs on
 
