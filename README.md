@@ -93,13 +93,26 @@ GIFs); the build picks it up by itself, and `upload.maximum_size` tells the size
 the 1.5 MB slot. The first flash from source on a car that had the default layout moves the
 GIF storage, so its GIFs and state settings are wiped once — save them first.
 
-WiFi (in progress, see PLANS.md): add
-`--build-property "compiler.cpp.extra_flags=-DWIFI_ENABLED=1"` to the compile line. The car
-opens hotspot `emocar-xxxx` (password `emocar-setup`); join it, pick the home WiFi on the
-page at `http://192.168.4.1`, and the OLED shows the car's IP. The car saves that WiFi and
-rejoins it at every boot; if it can't within 15 s, the hotspot opens again.
+WiFi is in every build and **off when the car is switched on**: the radio takes about half
+the battery. Hold the touch pad 3 s (the screen says `HOLD`, then let go), or send `WIFI ON`
+over USB. With no WiFi saved the car opens hotspot `emocar-xxxx` (password `emocar-setup`);
+join it, pick the home WiFi on the page at `http://192.168.4.1`, and the OLED shows the
+car's IP. The car saves that WiFi and joins it each time WiFi is switched on; if it can't
+within 15 s, the hotspot opens again. WiFi stays on through the car's own restarts (an
+update, a rename) and goes off with the power.
 
-Firmware over WiFi (a WiFi build on a car that already runs one): send the app `.bin` as the
+Touch pad (TTP223 on GPIO3, see wiring.md), by default:
+
+| Gesture | Does |
+|---|---|
+| Triple tap | shows the car's name, its address and the firmware version for 5 s |
+| Hold 3 s, let go at `HOLD` | WiFi on / off |
+| Keep holding to 8 s | forgets the saved WiFi and opens the setup hotspot |
+
+What each gesture does (tap, double tap, triple tap, hold, long hold) and the times are
+settings on the car: the server's `/configs` page changes them.
+
+Firmware over WiFi (the car's WiFi must be on): send the app `.bin` as the
 raw body, then ask for `/status` once.
 
 ```text

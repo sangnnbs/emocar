@@ -18,8 +18,7 @@ live in git history (`26690b1:PLANS.md`).
 - Production cars hide the USB port. Users are friends, not strangers.
 - WiFi was removed on 2026-09-20 because the radio cost ~80–100 mA it never slept off — half
   the battery. It comes back **only while the touch pad turns it on** (feature D). Until D
-  lands, WiFi is a build flag (`WIFI_ENABLED` in `config.h`, default 0) so `main` stays
-  releasable.
+  landed, WiFi was a build flag (`WIFI_ENABLED`, on in releases); D2 removes it.
 - The Go server in `server/` stays for USB development and is the base of the WASM
   converter; nothing here replaces it.
 
@@ -42,15 +41,17 @@ Core libraries only: `WiFi`, `WebServer`, `DNSServer`, `ESPmDNS`, `Preferences`.
 ```mermaid
 stateDiagram-v2
     [*] --> Off
-    Off --> Joining: hold 2 s, WiFi saved
-    Off --> Setup: hold 2 s, nothing saved
+    Off --> Joining: hold 3 s, WiFi saved
+    Off --> Setup: hold 3 s, nothing saved
     Joining --> Online: joined
     Joining --> Setup: 15 s, join failed
     Setup --> Online: joined from the setup page
     Online --> Joining: WiFi lost
-    Joining --> Off: hold 2 s
-    Setup --> Off: hold 2 s
-    Online --> Off: hold 2 s
+    Joining --> Off: hold 3 s
+    Setup --> Off: hold 3 s
+    Online --> Off: hold 3 s
+    Off --> Setup: hold 8 s (forget)
+    Online --> Setup: hold 8 s (forget)
 ```
 
 | State | Radio | Serves |
@@ -59,8 +60,9 @@ stateDiagram-v2
 | Setup | hotspot `emocar-XXXX`, password `emocar-setup`, DNS answers everything with the car | setup page (`/`, `/scan`, `/save`, `/join`, `/status`) |
 | Joining / Online | home WiFi, `emocar-xxxx.local` | car API (below) |
 
-Built today: the A3 behaviour (boot joins the saved WiFi, falls back to Setup after 15 s).
-The touch transitions come with feature D.
+Released (v0.4.x): the A3 behaviour (boot joins the saved WiFi, falls back to Setup after
+15 s). The Off state and the touch transitions are feature D, on branch `feat-touch`. Which
+restarts keep the radio on: DESIGN.md — WiFi off and on.
 
 - Per-car names from the chip ID (`emocar-xxxx`); one printed QR sticker per car (name,
   password, `http://192.168.4.1`). No captive popup on the Samsung A50, so the sticker
@@ -193,7 +195,7 @@ sequenceDiagram
 | Workflow | What it does |
 |---|---|
 | `pages.yml` | on push to `main` (app paths), release published, dispatch: the Page at the site root + `app/dev/` from `main` + `app/<tag>/` for every tag that has `web/app.js` + `fw/<tag>/emocar.bin` for every published release from v0.4.0 on (`FW_FLOOR`); rebuilt whole each run |
-| `release.yml` | on tag `v*`: builds the firmware (arduino-cli 1.6.0, core 3.3.11, U8g2 2.36.19 pinned; `WIFI_ENABLED=1`, the tag as `FW_VERSION`) and the Go server (Linux x64/ARM64, Windows x64), opens a **draft** release with the files. By dispatch: builds only, version `dev` |
+| `release.yml` | on tag `v*`: builds the firmware (arduino-cli 1.6.0, core 3.3.11, U8g2 2.36.19 pinned; the tag as `FW_VERSION`) and the Go server (Linux x64/ARM64, Windows x64), opens a **draft** release with the files. By dispatch: builds only, version `dev` |
 
 Release steps: push the tag → check the draft, write the notes → publish. Publishing starts
 `pages.yml`, which puts the firmware where the Page can fetch it. Then check that
@@ -301,19 +303,48 @@ Remove returns to the built-in screen; the Page is unchanged.
 ### D. Touch pad
 
 **Needs:** A. Hardware: TTP223 module (pads A/B open = momentary, active-high) on GPIO3.
-Gestures (`touch.*`, DESIGN.md — Touch pad): tap, hold (2–8 s, reported at the release),
-long hold (8 s).
+Gestures and why they work this way: DESIGN.md — Touch pad.
+
+| Gesture | Does, by default |
+|---|---|
+| Triple tap | shows name, address, firmware for 5 s |
+| Hold 3 s, let go at `HOLD` | WiFi on / off |
+| Keep holding to 8 s | forgets the saved WiFi, opens the setup hotspot |
+| Tap, double tap | nothing |
 
 1. [x] Wire it (GPIO3) and read tap / hold in `loop()`
-2. [ ] Hold 2 s = WiFi on/off, with an LED signal; WiFi off at boot; `WIFI_ENABLED` flag removed
-3. [ ] Hold 8 s = forget the saved WiFi
-4. [ ] Gesture timings tunable in `/configs`
-5. [ ] Tap = face ↔ clock (needs the clock feature)
+2. [ ] Hold 3 s = WiFi on/off, with `HOLD` on the OLED at 3 s; WiFi off at power-on;
+   `WIFI_ENABLED` flag removed; `WIFI ON|OFF` over USB → on the car: on, off, on again;
+   an update from the Page with WiFi on comes back on
+3. [x] Long hold 8 s = forget the saved WiFi → the setup hotspot opens
+4. [ ] Triple tap = name, address and firmware on the OLED
+5. [ ] What each gesture does and the gesture times are settings: the Touch pad card on
+   `/configs` → change one, try it on the car
+6. [ ] Battery draw with WiFi off, measured
+7. [ ] INSTRUCTION.md: the WiFi switch, first setup starts with a hold, the other gestures —
+   with the release that carries this
 
-**Done:** WiFi is off by default; battery draw with WiFi off matches today's firmware.
+**Done:** WiFi is off by default; battery draw with WiFi off matches a build with no WiFi.
 
-Step 1 tested on the car `emocar-5674`, 2026-12-13: tap, hold and long hold each reported
-over the debug log; the gestures do nothing yet.
+Dropped 2026-12-13: tap = face ↔ clock. The clock screen isn't decided, so a tap does
+nothing for now.
+
+Tested on the car `emocar-5674`, 2026-12-13, desk build of `feat-touch`:
+
+- Over USB: WiFi off after power-on and silent on the network; `WIFI ON` joins and
+  `/status` answers; a restart with WiFi on comes back on; `WIFI OFF` takes it off the
+  network; the touch settings save and bad values are refused.
+- On the pad: tap and double tap do nothing; triple tap registers with WiFi off, on and in
+  setup; hold 3 s switched WiFi on (joined, answered) and off again; the long hold at 8 s
+  forgot the WiFi and the hotspot `emocar-5674` was seen from the PC.
+
+Not yet: what the OLED shows at each step (seen only by the person holding the car), an
+update from the Page with WiFi on (step 2), the `/configs` card against a car (step 5; the
+card renders, the settings were changed over USB), first setup from the hotspot on this
+build.
+
+Cost of step 5: the settings file on a car is dropped when the firmware's defaults change
+shape, so a car updated to this firmware gets its state settings back at their defaults.
 
 ## Open
 
