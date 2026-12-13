@@ -291,9 +291,11 @@ against a car. Not in v0.4.2: the name in `/status`, showing or setting it from 
 
 ### D. Touch pad
 
-**Needs:** A. Hardware: TTP223 module (pads A/B open = momentary, active-high).
+**Needs:** A. Hardware: TTP223 module (pads A/B open = momentary, active-high) on GPIO3.
+Gestures (`touch.*`, DESIGN.md — Touch pad): tap, hold (2–8 s, reported at the release),
+long hold (8 s).
 
-1. [ ] Wire it (GPIO3 proposed) and read tap / hold in `loop()`
+1. [x] Wire it (GPIO3) and read tap / hold in `loop()`
 2. [ ] Hold 2 s = WiFi on/off, with an LED signal; WiFi off at boot; `WIFI_ENABLED` flag removed
 3. [ ] Hold 8 s = forget the saved WiFi
 4. [ ] Gesture timings tunable in `/configs`
@@ -301,10 +303,11 @@ against a car. Not in v0.4.2: the name in `/status`, showing or setting it from 
 
 **Done:** WiFi is off by default; battery draw with WiFi off matches today's firmware.
 
+Step 1 tested on the car `emocar-5674`, 2026-12-13: tap, hold and long hold each reported
+over the debug log; the gestures do nothing yet.
+
 ## Open
 
-- **GPIO for the touch pad** — GPIO3 proposed, not confirmed. The C3's LED is GPIO8 = SDA
-  and its BOOT button is GPIO9 = SCL, so neither is usable.
 - **Clock** — time from NTP while WiFi is on; an I²C RTC module with a coin cell was
   discussed for keeping time with WiFi off.
 - **The car's starter page** (`GET /` + `app/<tag>/`) — keep it as the any-browser path, or
@@ -315,8 +318,12 @@ against a car. Not in v0.4.2: the name in `/status`, showing or setting it from 
   not agreed.
 - **Pages after a release** — publishing `v0.4.0` started a Pages run that built
   `fw/v0.4.0/emocar.bin` and reported a successful deploy, but the site answered 404 for it
-  for more than 4 minutes. A run of `pages.yml` by hand served it 30 s later. Seen once, not
-  explained; that deploy was of the same commit `main` had deployed 4 minutes before.
+  for more than 4 minutes. A run of `pages.yml` by hand served it 30 s later. Seen again
+  with `v0.4.2-rc1` (2026-12-13): 404 for 15 minutes, served after a run by hand. `v0.4.1`
+  was fine. Both failures were a release's deploy of a commit that a push to `main` had
+  deployed 3–4 minutes before; `v0.4.1`'s commit had no push deploy. The deploy's id is the
+  commit, so the second one of the same commit seems to be dropped. Not confirmed; until
+  it is, run `pages.yml` by hand after publishing.
 - **Range** — C3 Super Mini antennas are often weak; measure on the car.
 - **Home AP on channel 13** — after one flash the car fell back to the hotspot until RST;
   suspected channel 13 on the 2.4 GHz home AP.
