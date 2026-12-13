@@ -92,7 +92,8 @@ sequence, so touching them would reboot the car every time the server connected.
   the gyro isn't running.
 
 - **State conditions** (`/configs`, dev tool) shows every setting behind the states, one
-  card per state, with what it is reading right now. **Apply** sends one card to the car,
+  card per state, with what it is reading right now, and a **Touch pad** card: what each
+  gesture does and the gesture times. **Apply** sends one card to the car,
   which uses it at once and saves it on flash (`CFG` below); an orange box is not applied
   yet, a blue number differs from the sketch's default, ⓘ explains each setting. **Export
   to config.h** writes the car's values into the `#define` lines of `../config.h`
