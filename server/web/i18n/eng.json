@@ -196,9 +196,9 @@
   "dash.zeroed": "zeroed",
 
   "page.connect": "Connect",
-  "page.address_hint": "car address, e.g. 192.168.1.22",
-  "page.address_tip": "The car shows its IP on the screen once it is on your WiFi. emocar-xxxx.local works too if your network supports it. The first time, Chrome asks to let this page reach devices on your local network: choose Allow.",
-  "page.no_address": "not connected — type the IP shown on the car's screen",
+  "page.address_hint": "car's IP or name, e.g. 192.168.1.22 or emocar-5674",
+  "page.address_tip": "The car shows its IP on the screen once it is on your WiFi. The name on its sticker, e.g. emocar-5674, works too if your network supports it. The first time, Chrome asks to let this page reach devices on your local network: choose Allow.",
+  "page.no_address": "not connected — type the IP shown on the car's screen, or the name on its sticker",
   "page.connecting": "connecting to {host}…",
   "page.connected": "connected · {host} · fw {fw} · state {state}",
   "page.not_answering": "not connected — {host} is not answering. Check the IP on the car's screen; retrying…",

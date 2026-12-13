@@ -74,8 +74,8 @@ The Page is where you change the car: **https://sangnnbs.github.io/emocar/**
 The Page remembers the address for next time. **EN | VI** at the top switches the language.
 
 **Finding the IP later.** The car shows it for 5 seconds each time it joins the WiFi, so
-switch the car off and on and watch the screen. You can also type `emocar-xxxx.local` (the
-sticker name + `.local`) instead of the IP if your network supports it, or look the car up
+switch the car off and on and watch the screen. You can also type the car's name, `emocar-xxxx`
+(on the sticker), instead of the IP if your network supports it, or look the car up
 in your router's device list.
 
 ## 3. Change a face
@@ -161,7 +161,7 @@ A message stays for about 5 seconds, then the face comes back.
 | Page: `press Connect, then Allow local network access` | press **Connect** and choose **Allow** |
 | Page: `local network access is blocked` | lock icon in the address bar → Site settings → Local network → Allow, then reload |
 | Page: `no emocar at …` | that address is another device: check the IP |
-| The IP keeps changing | use `emocar-xxxx.local`, or reserve the car's IP in your router |
+| The IP keeps changing | type the car's name, `emocar-xxxx`, instead, or reserve the car's IP in your router |
 | The face never changes | put the car down and switch it off and on while it sits still; check the face is **On** in Settings |
 | Dizzy or Happy trigger too easily, or never | tune them in [Settings](#4-tune-when-a-face-shows) with the Live meter |
 | Update: `the upload did not finish` | the car keeps its version. Move closer to the router and press **Update** again |
@@ -229,7 +229,7 @@ can ask you for that permission; Safari and every browser on iPhone and iPad can
 Lock icon in the address bar → Site settings → Local network → Allow, then reload the Page.
 
 **I have two cars. How do I switch between them?**
-Each car has its own name and IP. Type the other car's IP and press **Connect**. The Page
+Each car has its own name and IP. Type the other car's IP or name and press **Connect**. The Page
 remembers the last one you connected to.
 
 **Can someone else change my car?**

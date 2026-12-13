@@ -40,12 +40,15 @@ window.carFetch = (path, opts) => {
   return carFetch(path, opts).finally(() => busy--);
 };
 
+// An IP, a host name, or a car's name alone: "emocar-5674" means emocar-5674.local.
 function parseHost(text) {
   text = text.trim();
   if (!text) return '';
   try {
     const u = new URL(/^[a-z]+:\/\//i.test(text) ? text : 'http://' + text);
-    return u.protocol === 'http:' && /^[a-z0-9.-]+$/i.test(u.hostname) ? u.host : null;
+    if (u.protocol !== 'http:' || !/^[a-z0-9.-]+$/i.test(u.hostname)) return null;
+    if (!u.hostname.includes('.') && u.hostname !== 'localhost') u.hostname += '.local';
+    return u.host;
   } catch { return null; }
 }
 

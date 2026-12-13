@@ -368,7 +368,7 @@ open github.io/emocar/ → IP remembered → GET /status → ● connected (no p
 | Car off, WiFi lost, or the router gave it a new IP | ○ not connected, retries every few seconds, "check the IP on the car's screen" + IP box |
 | Wrong IP — another device or nothing answers | "No emocar at this address" |
 | Local Network Access blocked | how to re-allow it in site settings |
-| IP keeps changing | type `emocar-5674.local` instead (needs mDNS), or reserve the IP in the router |
+| IP keeps changing | type the car's name, `emocar-5674`, instead — the Page reads a name with no dot as `<name>.local` (needs mDNS) — or reserve the IP in the router |
 
 A fixed IP in the firmware was rejected: a friend's router may use `192.168.0.x` or
 `10.0.0.x`, and a hard-coded address can clash with another device. A DHCP reservation in
