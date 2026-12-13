@@ -190,9 +190,9 @@
   "dash.zeroed": "đã đặt gốc",
 
   "page.connect": "Kết nối",
-  "page.address_hint": "địa chỉ xe, ví dụ 192.168.1.22",
-  "page.address_tip": "Khi đã vào WiFi nhà bạn, xe hiện IP trên màn hình. Dùng emocar-xxxx.local cũng được nếu mạng hỗ trợ. Lần đầu, Chrome sẽ hỏi có cho trang này truy cập thiết bị trong mạng cục bộ không: chọn Allow (Cho phép).",
-  "page.no_address": "chưa kết nối — nhập IP hiện trên màn hình xe",
+  "page.address_hint": "IP hoặc tên xe, ví dụ 192.168.1.22 hoặc emocar-5674",
+  "page.address_tip": "Khi đã vào WiFi nhà bạn, xe hiện IP trên màn hình. Nhập tên trên nhãn dán của xe, ví dụ emocar-5674, cũng được nếu mạng hỗ trợ. Lần đầu, Chrome sẽ hỏi có cho trang này truy cập thiết bị trong mạng cục bộ không: chọn Allow (Cho phép).",
+  "page.no_address": "chưa kết nối — nhập IP hiện trên màn hình xe, hoặc tên trên nhãn dán của xe",
   "page.connecting": "đang kết nối tới {host}…",
   "page.connected": "đã kết nối · {host} · fw {fw} · trạng thái {state}",
   "page.not_answering": "chưa kết nối — {host} không trả lời. Kiểm tra IP trên màn hình xe; đang thử lại…",

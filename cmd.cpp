@@ -8,6 +8,9 @@
 #include "motion.h"
 #include "cfg.h"
 #include "telem.h"
+#if WIFI_ENABLED
+#include "net.h"
+#endif
 
 static void replyErr(const char *msg) { Serial.printf("ERR %s\n", msg); }
 
@@ -124,7 +127,21 @@ static void handleCfg(char *args) {
   Serial.print('\n');
 }
 
+static void handleName(const char *name) {
+#if WIFI_ENABLED
+  char err[64];
+  if (*name && !netSetName(name, err, sizeof err)) { replyErr(err); return; }
+  Serial.printf("OK %s\n", *name ? name : netName());
+#else
+  replyErr("this build has no WiFi");
+#endif
+}
+
 static void handleLine(char *line) {
+  if (!strncmp(line, "NAME", 4) && (line[4] == 0 || line[4] == ' ')) {
+    handleName(line + (line[4] ? 5 : 4));
+    return;
+  }
   if (!strncmp(line, "CFG", 3) && (line[3] == 0 || line[3] == ' ')) {
     handleCfg(line + (line[3] ? 4 : 3));
     return;

@@ -9,6 +9,9 @@
 //   CFG SET NAME=v NAME=v ...  -> the same, after applying and saving all of them;
 //                      ERR <why> and nothing changed if any one is rejected
 //   CFG RESET       -> the same, back to the config.h defaults
+//   NAME            -> OK <name>: the hotspot and <name>.local name (WiFi builds)
+//   NAME <name>     -> OK <name>, saved, and the car restarts into it a second later;
+//                      ERR <why> for anything but 1-15 of a-z 0-9 -
 // A line longer than CMD_LINE_MAX is answered ERR and ignored, never cut short.
 // Replies start with OK / ERR / READY / ACK; any other line is telemetry or a debug log.
 // A PUT blocks the loop for the transfer. The same slots take uploads over WiFi (net.cpp).

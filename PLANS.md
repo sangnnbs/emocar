@@ -97,6 +97,8 @@ The touch transitions come with feature D.
 - **One link:** WiFi. The Page calls the car API with `fetch(…, {targetAddressSpace:
   'local'})` (one Local Network Access prompt per browser).
 - **Connect:** IP from `#car=<ip>` (the setup page's Done link), typed, or remembered.
+  The car's name works in place of the IP: a name with no dot, `emocar-proto`, is read as
+  `emocar-proto.local` (F, 2026-12-13). It needs mDNS on the device.
   A status dot shows connected / not connected; `/status` every ~3 s.
 - **Converter = `server/qgif` compiled to WASM** (B3), byte-identical to the Go server. No
   GIF storage anywhere — the car keeps only the converted `.qgif`.
@@ -264,25 +266,28 @@ confirm: cancel changes nothing, accept updates) → `v0.4.0`. 29–41 s each: 1
 the car answers 5–12 s after its reply. Faces and state settings byte-identical afterwards.
 The first two were done in Vietnamese: labels, progress texts and the confirm read right.
 
-### F. Car name — release v0.4.1
+### F. Car name — release v0.4.2
 
 **Needs:** A. Why: the prototype car is `emocar-proto`, not `emocar-afa8`. A released
 firmware must carry the feature, or an update from the Page gives the car its chip name back.
 
-1. [ ] `NAME <name>` over USB: saved, the car restarts with that hotspot; `NAME` prints it;
+1. [x] `NAME <name>` over USB: saved, the car restarts with that hotspot; `NAME` prints it;
    anything but 1–15 of `a-z 0-9 -` is refused → rename the prototype, scan for the hotspot
-2. [ ] Sticker `qr/emocar-proto.svg`; README: how to name a car
-3. [ ] Release `v0.4.1` (tag → draft → notes → publish) → `fw/v0.4.1/emocar.bin` served by
+2. [x] Sticker `qr/emocar-proto.svg`; README: how to name a car
+3. [ ] The Page connects by name: `emocar-proto` typed in the connect box → connected to
+   `emocar-proto.local`, from the PC and the A50
+4. [ ] Release `v0.4.2` (tag → draft → notes → publish) → `fw/v0.4.2/emocar.bin` served by
    Pages, byte-identical to the release file
-4. [ ] The prototype on the released `v0.4.1` (app file over USB at `0x10000`) → still
+5. [ ] The prototype on the released `v0.4.2` (app file over USB at `0x10000`) → still
    `emocar-proto`
-5. [ ] With the prototype on the home WiFi: `emocar-proto.local` resolves; the name stays
+6. [ ] With the prototype on the home WiFi: `emocar-proto.local` resolves; the name stays
    after Forget WiFi and after an update from the Page
 
 **Done:** a renamed car keeps its name through an update from the Page.
 
-Built on branch `car-name` and tested on the prototype with a desk build, 2026-12-06: steps
-1 and 2. Not in v0.4.1: the name in `/status`, showing or setting it from the Page.
+Steps 1 and 2 were tested on the prototype with a desk build, 2026-12-06. `v0.4.1` went to
+the OLED fix (2026-12-13), so the name ships in `v0.4.2`. Step 3 is written, not yet tried
+against a car. Not in v0.4.2: the name in `/status`, showing or setting it from the Page.
 
 ### D. Touch pad
 
