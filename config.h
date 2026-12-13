@@ -29,6 +29,7 @@
 #define DISP_H            64
 #define DISP_FORMAT       0
 #define DISP_DRIVER_U8G2_SH1106_I2C 1   // driver backend, see display.cpp
+#define DISP_CHECK_MS     250   // how often to ask the panel whether it lost power (display.h)
 
 #if DISP_FORMAT == 0
 #define DISP_FRAME_BYTES  (((DISP_W + 7) / 8) * DISP_H)

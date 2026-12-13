@@ -5,6 +5,9 @@
 #include <stdint.h>
 
 void displayBegin();
+// Call every loop. Every DISP_CHECK_MS it asks the panel whether it lost power since the
+// last frame; if so it sets the panel up again, puts the last screen back and returns true.
+bool displayTick();
 // One full frame, DISP_FRAME_BYTES long, in the profile's qgif pixel format.
 void displayFrame(const uint8_t *frame);
 // Title + two detail lines.
