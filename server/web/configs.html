@@ -85,6 +85,12 @@
                border-radius: 6px; padding: 4px 8px; font: 13px ui-monospace, monospace;
                text-align: right; }
   .row input:disabled { opacity: .5; }
+  .row select { width: 100%; background: #0b0d10; color: var(--text);
+                border: 1px solid var(--edge); border-radius: 6px; padding: 4px 6px; font: 13px inherit; }
+  .row select:disabled { opacity: .5; }
+  .row select.changed { border-color: var(--warn); }
+  .row select.custom { color: var(--accent); }
+  .row.wide { grid-template-columns: 1fr 190px 16px; }
   .row input.changed { border-color: var(--warn); }
   .row input.custom { color: var(--accent); }
   .row input.bad { border-color: var(--bad); color: var(--bad); }
@@ -183,10 +189,23 @@
         <div class="foot"><span class="err"></span><button class="reset" data-i18n="configs.reset"></button><button class="primary apply" data-i18n="configs.apply"></button></div>
       </div>
   </div>
+
+  <div class="line">
+      <div class="card" data-card="touch">
+        <h2><span data-i18n="configs.touch"></span></h2>
+        <h3 data-i18n="configs.touch_does"></h3>
+        <div class="fields" data-fields="touchdo"></div>
+        <h3 data-i18n="configs.touch_times"></h3>
+        <div class="fields" data-fields="touchtimes"></div>
+        <div class="foot"><span class="err"></span><button class="reset" data-i18n="configs.reset"></button><button class="primary apply" data-i18n="configs.apply"></button></div>
+      </div>
+  </div>
 </main>
 
 <script>
 // Rows per card: [config.h name, unit]. Values and defaults come from the car.
+// Unit 'do' is a touch gesture's action: a choice from ACTIONS, saved as its index
+// (TouchAction in the firmware's touch.h).
 // Each name has a label (configs.label.<name>) and hover text (configs.tip.<name>) in
 // i18n/*.json: what it is, which way to turn it, and a measured number when there is one.
 // The state chips (NORMAL, STATE_*) have hover text only; their title is the state name.
@@ -221,7 +240,21 @@ const FIELDS = {
     ['STILL_RMS', 'dps'],
     ['HAND_SETTLE_MS', 'ms'],
   ],
+  touchdo: [
+    ['TOUCH_TAP_DO', 'do'],
+    ['TOUCH_DOUBLE_DO', 'do'],
+    ['TOUCH_TRIPLE_DO', 'do'],
+    ['TOUCH_HOLD_DO', 'do'],
+    ['TOUCH_LONG_DO', 'do'],
+  ],
+  touchtimes: [
+    ['TOUCH_TAP_MAX_MS', 'ms'],
+    ['TOUCH_TAP_GAP_MS', 'ms'],
+    ['TOUCH_HOLD_MS', 'ms'],
+    ['TOUCH_LONG_MS', 'ms'],
+  ],
 };
+const ACTIONS = ['configs.do_nothing', 'configs.do_info', 'configs.do_wifi', 'configs.do_forget'];
 const label = k => tr('configs.label.' + k);
 
 let car = null, DEF = null;       // the car's live values and the sketch defaults it was built with
@@ -238,10 +271,13 @@ function msg(t, kind = '') {
 for (const [card, list] of Object.entries(FIELDS)) {
   const box = document.querySelector(`[data-fields="${card}"]`);
   for (const [k, unit] of list) {
+    const field = unit === 'do'
+      ? `<select id="${k}" data-key="${k}">${ACTIONS.map((a, i) => `<option value="${i}">${tr(a)}</option>`).join('')}</select>`
+      : `<input id="${k}" data-key="${k}" type="number" step="any">
+       <span class="unit">${unit}</span>`;
     box.insertAdjacentHTML('beforeend',
-      `<div class="row"><label for="${k}">${label(k)}</label>
-       <input id="${k}" data-key="${k}" type="number" step="any">
-       <span class="unit">${unit}</span><span class="info" tabindex="0" data-tip="${k}">i</span></div>`);
+      `<div class="row${unit === 'do' ? ' wide' : ''}"><label for="${k}">${label(k)}</label>
+       ${field}<span class="info" tabindex="0" data-tip="${k}">i</span></div>`);
   }
 }
 
@@ -255,7 +291,7 @@ function showTip(el) {
   const state = k === 'NORMAL' || k.startsWith('STATE_');
   const title = state ? k.replace(/^STATE_/, '') : label(k);
   const text = tr('configs.tip.' + k);
-  const show = v => state ? tr(v ? 'configs.on' : 'configs.off') : v;
+  const show = v => state ? tr(v ? 'configs.on' : 'configs.off') : k.endsWith('_DO') ? tr(ACTIONS[v] || ACTIONS[0]) : v;
   let small = '';
   if (DEF && k in DEF) {
     const now = car[k] !== DEF[k] ? tr('configs.on_car', { v: show(car[k]) }) : '';
@@ -300,6 +336,8 @@ function problems() {
   if (!(v('SHAKE_REARM_DPS') < v('SHAKE_DPS'))) p.SHAKE_REARM_DPS = below('SHAKE_DPS');
   if (!(v('DIZZY_AFTER_MS') >= v('EXIT_HOLD_MS')))
     p.DIZZY_AFTER_MS = tr('configs.must_ge', { name: label('EXIT_HOLD_MS'), v: v('EXIT_HOLD_MS') });
+  if (!(v('TOUCH_TAP_MAX_MS') < v('TOUCH_HOLD_MS'))) p.TOUCH_TAP_MAX_MS = below('TOUCH_HOLD_MS');
+  if (!(v('TOUCH_HOLD_MS') < v('TOUCH_LONG_MS'))) p.TOUCH_HOLD_MS = below('TOUCH_LONG_MS');
   for (const el of document.querySelectorAll('input[type=number]'))
     if (!(el.value !== '' && parseFloat(el.value) >= 0)) p[el.dataset.key] = tr('configs.need_number');
   return p;
@@ -317,7 +355,7 @@ function refresh() {
     if (car[k] !== DEF[k]) differ++;
     const edited = val !== car[k];
     if (el.type === 'checkbox') { el.parentElement.classList.toggle('changed', edited); continue; }
-    el.classList.toggle('bad', !!bad[k]);
+    if (el.tagName !== 'SELECT') el.classList.toggle('bad', !!bad[k]);
     el.classList.toggle('changed', !bad[k] && edited);
     el.classList.toggle('custom', !bad[k] && val !== DEF[k]);
     el.title = bad[k] ? '✗ ' + bad[k] : '';
