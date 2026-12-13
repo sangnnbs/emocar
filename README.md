@@ -115,6 +115,11 @@ refused and nothing changes. A browser may send an update only from the Page.
 Each car gets a printed sticker, `qr/emocar-xxxx.svg`: the QR (`WIFI:T:WPA;S:emocar-xxxx;P:emocar-setup;;`,
 made with `qrencode -t SVG -l M -m 2 --svg-path`), the name, the password and the setup address.
 
+A car is `emocar-xxxx` from its chip ID. To give it another name, send `NAME <name>` over USB
+(1–15 of `a-z 0-9 -`): the car saves it and restarts with that hotspot and `<name>.local`
+address. `NAME` alone prints it. The name stays through updates and Forget WiFi; the full
+image over USB wipes it. The sticker's QR holds the name, so a renamed car needs a new one.
+
 From a release `.bin`:
 
 - `<ver>_firmware_esp32c3_app.bin` at `0x10000` updates a car and keeps its GIFs

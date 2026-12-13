@@ -241,7 +241,7 @@ static void updateBody() {
     upErr[0] = 0; upStarted = true; upForbidden = false; upPct = 0;
     String origin = server.header("Origin");
     if (origin.length() && origin != UPDATE_ORIGIN) { upForbidden = true; updateFail("origin not allowed"); }
-    else if (rebootAt) updateFail("restarting into the last update");
+    else if (rebootAt) updateFail("the car is restarting");
     else if (!server.clientContentLength()) updateFail("no firmware in the request");
     else if (!Update.begin(server.clientContentLength())) updateFail(Update.errorString());
     else animMessage("UPDATING", "firmware", "0%");
@@ -311,6 +311,31 @@ static void save(const String &ssid, const String &pass) {
   p.end();
 }
 
+static bool nameOk(const char *s) {
+  size_t n = strlen(s);
+  if (n < 1 || n >= sizeof host || s[0] == '-' || s[n - 1] == '-') return false;
+  for (; *s; s++)
+    if (!(*s >= 'a' && *s <= 'z') && !(*s >= '0' && *s <= '9') && *s != '-') return false;
+  return true;
+}
+
+const char *netName() { return host; }
+
+bool netSetName(const char *name, char *err, size_t n) {
+  if (!nameOk(name)) {
+    snprintf(err, n, "name: 1-%d of a-z 0-9 -, no - at either end", (int)sizeof host - 1);
+    return false;
+  }
+  if (rebootAt) { snprintf(err, n, "the car is restarting"); return false; }
+  Preferences p;
+  p.begin("car", false);               // not "wifi": Forget WiFi clears that, the name stays
+  bool ok = p.putString("name", name) > 0;
+  p.end();
+  if (!ok) { snprintf(err, n, "name not saved"); return false; }
+  rebootAt = millis() | 1;
+  return true;
+}
+
 static void startSetup() {
   WiFi.mode(WIFI_AP_STA);
   WiFi.softAP(host, WIFI_AP_PASS);
@@ -326,9 +351,17 @@ static void startSetup() {
 }
 
 void netBegin() {
-  uint64_t mac = ESP.getEfuseMac();
-  snprintf(host, sizeof host, "emocar-%02x%02x",
-           (unsigned)(mac >> 32) & 0xff, (unsigned)(mac >> 40) & 0xff);
+  Preferences p;
+  p.begin("car", true);
+  String saved = p.getString("name", "");
+  p.end();
+  if (nameOk(saved.c_str())) {
+    strcpy(host, saved.c_str());
+  } else {
+    uint64_t mac = ESP.getEfuseMac();
+    snprintf(host, sizeof host, "emocar-%02x%02x",
+             (unsigned)(mac >> 32) & 0xff, (unsigned)(mac >> 40) & 0xff);
+  }
   WiFi.persistent(false);
   WiFi.setHostname(host);
 
