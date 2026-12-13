@@ -152,6 +152,7 @@ void animShow(CarState s) {
 }
 
 void animTick() {
+  if (displayTick() && DEBUG_LOG) Serial.println("oled: lost power, set up again");
   if (cur < 0) return;
   uint32_t now = millis();
   if ((int32_t)(now - nextAt) < 0) return;

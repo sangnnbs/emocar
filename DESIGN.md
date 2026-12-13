@@ -141,6 +141,30 @@ Boot used to `halt()` on a gyro that did not answer, which turned a jostled wire
 that missed the first boot after a flash — into a manual reset. Same policy now as the
 watchdog: say what is wrong, keep trying, come back by itself.
 
+## A panel that lost power
+
+The panel is set up once at boot. Pulled out and plugged back (or a loose wire), it wakes
+up switched off with its settings gone, and takes every frame without showing one: a blank
+screen until the next reset. The car can't see the plug, but it can ask: a read from the
+panel returns its status byte, and bit 6 says "switched off" (measured: `0x02` running,
+`0x42` after power-up). Every `DISP_CHECK_MS` `displayTick()` reads it; on "off" it sets the
+panel up again and sends the screen U8g2 still holds, so a text screen comes back too.
+
+U8g2's init waits 120 ms on a reset pin this panel doesn't have. With the frame that
+follows, that overran the gyro FIFO (160 ms deep), so the wait is skipped here.
+
+## A panel that lost power
+
+The panel is set up once at boot. Pulled out and plugged back (or a loose wire), it wakes
+up switched off with its settings gone, and takes every frame without showing one: a blank
+screen until the next reset. The car can't see the plug, but it can ask: a read from the
+panel returns its status byte, and bit 6 says "switched off" (measured: `0x02` running,
+`0x42` switched off). Every `DISP_CHECK_MS` `displayTick()` reads it; on "off" it sets the
+panel up again and sends the screen U8g2 still holds, so a text screen comes back too.
+
+U8g2's init waits 120 ms on a reset pin this panel doesn't have. With the frame that
+follows, that overran the gyro FIFO (160 ms deep), so the wait is skipped here.
+
 ## The priority ladder
 
 The commit hold depends on which way the state moves along the ladder (DIZZY > HAPPY >
