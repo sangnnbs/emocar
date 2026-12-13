@@ -74,6 +74,19 @@ two sets in parallel (~2.3 kΩ effective) is still fine at 400 kHz. Total bus cu
 Breadboard tip: put both modules on the same two power rails and daisy-chain SCL/SDA
 with short jumpers — keep the total bus under ~20 cm.
 
+## TTP223 touch pad — GPIO3
+
+| TTP223 pin | ESP32-C3 Super Mini | Notes |
+|---|---|---|
+| **VCC** | **3V3** | so its output is at the C3's logic level |
+| **GND** | **GND** | — |
+| **I/O** (SIG) | **GPIO3** (silkscreen `3`, header pin 7) | HIGH while touched |
+
+- Pads **A** and **B** on the module stay open: the output is momentary and active-high.
+- GPIO3 is one of the board's four freely assignable pins (GPIO0, 1, 3, 10): no strapping,
+  flash, USB or JTAG duty. GPIO8 (LED, SDA) and GPIO9 (BOOT, SCL) are taken by the bus.
+- The firmware pulls GPIO3 down, so a car with no pad wired reads "not touched".
+
 ## Code header
 
 ```cpp

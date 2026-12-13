@@ -165,6 +165,29 @@ panel up again and sends the screen U8g2 still holds, so a text screen comes bac
 U8g2's init waits 120 ms on a reset pin this panel doesn't have. With the frame that
 follows, that overran the gyro FIFO (160 ms deep), so the wait is skipped here.
 
+## Touch pad
+
+A TTP223 on GPIO3, HIGH while touched (`touch.*`). Read in `loop()`, no interrupt: the
+gestures are tens of milliseconds and longer, and the loop comes round every few.
+
+| Gesture | Is | Reported |
+|---|---|---|
+| tap | released within `TOUCH_TAP_MAX_MS` (800 ms) | at the release |
+| hold | released between `TOUCH_HOLD_MS` (2 s) and `TOUCH_LONG_MS` (8 s) | at the release |
+| long hold | still touched at `TOUCH_LONG_MS` | at that moment, once |
+
+- **A hold is reported at the release**, not at 2 s: a finger on its way to a long hold
+  (forget the WiFi) must not do the hold's action (WiFi on/off) first.
+- A touch longer than a tap and shorter than a hold is a hold given up: nothing happens.
+- A level counts once it has stayed `TOUCH_DEBOUNCE_MS` (30 ms), so a spike on the wire is
+  no touch and a drop-out inside a touch doesn't split it in two.
+- The pin is pulled down: a car with no pad reads "not touched" forever.
+- Measured on the car (2026-12-13): taps of 162, 401 and 441 ms, so the tap limit is 800 ms,
+  not the 500 ms it started at; holds of 2.1 and 4.8 s; the long hold at 8.03 s. Nothing
+  reported in 10 s untouched.
+- The logic is `touchStep(state, level, now)`, with no pin in it, so it runs on the host
+  (`test/touch_test.cpp`).
+
 ## The priority ladder
 
 The commit hold depends on which way the state moves along the ladder (DIZZY > HAPPY >
@@ -394,7 +417,8 @@ bit 1 = dark, U8g2 bit 1 = lit). A frame's delay is counted from the start of it
 
 ## Tests
 
-`motion.*` is pure logic — no I2C, no display — so it runs on the host against a fake clock:
+`motion.*` is pure logic — no I2C, no display — so it runs on the host against a fake clock,
+and so does the touch pad's gesture logic (`touchStep`):
 
 ```bash
 make -C test test        # compiles motion.cpp with a stub Arduino.h and asserts each scenario
