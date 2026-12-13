@@ -23,12 +23,21 @@
 
 // ---------- touch pad ----------
 // TTP223 module, pads A and B open: its output is HIGH while a finger is on it.
-// Gestures in touch.h.
+// Gestures in touch.h. Everything but the pin and the debounce is a default: the server's
+// /configs page changes them on the car (cfg.h).
 #define PIN_TOUCH         3
 #define TOUCH_DEBOUNCE_MS 30     // a level counts once it has stayed this long
 #define TOUCH_TAP_MAX_MS  800    // a tap is released within this (measured taps: 160-440 ms)
-#define TOUCH_HOLD_MS     2000   // a hold is released after this...
+#define TOUCH_TAP_GAP_MS  500    // taps belong together when the next begins within this
+#define TOUCH_HOLD_MS     3000   // a hold is released after this...
 #define TOUCH_LONG_MS     8000   // ...and before this; still touched here = a long hold
+// What each gesture does: 0 nothing, 1 show the car's name and address, 2 WiFi on/off,
+// 3 forget the saved WiFi (TouchAction in touch.h).
+#define TOUCH_TAP_DO      0
+#define TOUCH_DOUBLE_DO   0
+#define TOUCH_TRIPLE_DO   1
+#define TOUCH_HOLD_DO     2
+#define TOUCH_LONG_DO     3
 
 // ---------- display profile ----------
 // DISP_PROFILE must match an id in server/profiles.json.
@@ -68,12 +77,9 @@
 #define TELEMETRY_MS     40
 #define TELEM_LEASE_MAX_S 60    // longest lease the car accepts
 
-// ---------- WiFi (PLANS.md, in progress) ----------
-// 1 = open the setup hotspot at boot (name emocar-xxxx from the MAC). Keep 0 in releases:
-// WiFi on costs ~80-100 mA until the WiFi button exists.
-#ifndef WIFI_ENABLED
-#define WIFI_ENABLED     0
-#endif
+// ---------- WiFi ----------
+// The radio costs ~80-100 mA, so it is off at power-on and switched from the touch pad
+// (net.h). The hotspot's name is the car's name, emocar-xxxx from the MAC until renamed.
 #define WIFI_AP_PASS     "emocar-setup" // every car's printed QR holds it: never change
 #define WIFI_JOIN_MS     15000  // give up on a WiFi (saved, or typed on the setup page) after this
 #define WIFI_DONE_MS     5000   // hotspot stays up this long so the page can show the IP
@@ -128,7 +134,7 @@
 #define BOOT_MAX_FRAMES 30              // ...small, so it fits beside four full slots and the tmp file
 #define ANIM_MAX_BYTES  (11UL + 2 * ANIM_MAX_FRAMES + (uint32_t)DISP_FRAME_BYTES * ANIM_MAX_FRAMES)
 #define SER_IO_TIMEOUT_MS 3000          // per-byte deadline during a transfer
-#define CMD_LINE_MAX      640           // longest command line accepted (CFG SET of every field)
+#define CMD_LINE_MAX      960           // longest command line accepted (CFG SET of every field)
 #define CMD_CHUNK         1024          // upload chunk; the car ACKs each one
 #define CMD_RX_BUF        4096          // USB RX queue, must hold a chunk
 
