@@ -20,8 +20,10 @@
  *   cmd.*        USB serial command protocol for the Go server in server/
  *   telem.*      live sensor line + orientation for the server's /dashboard
  *   net.*        WiFi (WIFI_ENABLED only): setup hotspot + page, car API, firmware update
+ *   touch.*      the touch pad: tap, hold, long hold
  *
- * Wiring: see wiring.md. GY-50 and SH1106 share 3V3/GND, SDA GPIO8, SCL GPIO9.
+ * Wiring: see wiring.md. GY-50 and SH1106 share 3V3/GND, SDA GPIO8, SCL GPIO9; the touch
+ * pad's output is on GPIO3.
  * Design notes: DESIGN.md.
  */
 
@@ -36,6 +38,7 @@
 #include "cmd.h"
 #include "telem.h"
 #include "net.h"
+#include "touch.h"
 
 #define DBG(...) do { if (DEBUG_LOG) Serial.printf(__VA_ARGS__); } while (0)
 
@@ -131,6 +134,7 @@ void setup() {
 
   animBegin();
   animShowBoot();
+  touchBegin();
 #if WIFI_ENABLED
   netBegin();                      // hotspot is up while the gyro calibrates
 #endif
@@ -215,8 +219,16 @@ static void pollGyro() {
   telemPoll();
 }
 
+// The gestures do nothing yet (PLANS.md, feature D): they are only logged.
+static void pollTouch() {
+  TouchEvent e = touchPoll(millis());
+  if (e != TOUCH_NONE) DBG("touch: %s (%lu ms)\n", touchEventName(e),
+                           (unsigned long)(e == TOUCH_LONG ? touchHeldMs(millis()) : touchLastMs()));
+}
+
 void loop() {
   if (gyroOn) pollGyro();
+  pollTouch();
   animTick();
   cmdPoll();
 #if WIFI_ENABLED

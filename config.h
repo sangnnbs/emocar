@@ -2,7 +2,8 @@
 //
 // Board: ESP32-C3 Super Mini — https://www.espboards.dev/esp32/esp32-c3-super-mini/
 // Arduino IDE: "ESP32C3 Dev Module" with "USB CDC On Boot" | PlatformIO: esp32-c3-devkitm-1
-// SDA GPIO8 is also the blue LED, SCL GPIO9 the BOOT button. Strapping pins: 2, 4-7.
+// SDA GPIO8 is also the blue LED, SCL GPIO9 the BOOT button. Strapping pins: 2, 4-9.
+// Free (no strapping, flash, USB or JTAG duty): GPIO0, 1, 3, 10. The touch pad has GPIO3.
 #pragma once
 #include <stdint.h>
 
@@ -19,6 +20,15 @@
 #define I2C_HZ      400000
 #define GYRO_ADDR   0x69      // GY-50 SDO open → 0x69; SDO→GND → 0x68
 #define OLED_ADDR   0x3C      // SH1106 128x64
+
+// ---------- touch pad ----------
+// TTP223 module, pads A and B open: its output is HIGH while a finger is on it.
+// Gestures in touch.h.
+#define PIN_TOUCH         3
+#define TOUCH_DEBOUNCE_MS 30     // a level counts once it has stayed this long
+#define TOUCH_TAP_MAX_MS  800    // a tap is released within this (measured taps: 160-440 ms)
+#define TOUCH_HOLD_MS     2000   // a hold is released after this...
+#define TOUCH_LONG_MS     8000   // ...and before this; still touched here = a long hold
 
 // ---------- display profile ----------
 // DISP_PROFILE must match an id in server/profiles.json.
