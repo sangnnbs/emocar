@@ -289,6 +289,15 @@ Steps 1 and 2 were tested on the prototype with a desk build, 2026-12-06. `v0.4.
 the OLED fix (2026-12-13), so the name ships in `v0.4.2`. Step 3 is written, not yet tried
 against a car. Not in v0.4.2: the name in `/status`, showing or setting it from the Page.
 
+### G. Startup screen — dev only (Go server)
+
+Goal: the dev pushes a logo or loading animation from the Go server over USB;
+the car plays it while it boots and calibrates, then shows the face. No Page
+change.
+
+**Done:** a logo and a spinner pushed from the Go server play from power-on;
+Remove returns to the built-in screen; the Page is unchanged.
+
 ### D. Touch pad
 
 **Needs:** A. Hardware: TTP223 module (pads A/B open = momentary, active-high).
