@@ -8,19 +8,18 @@
 #include "motion.h"
 #include "cfg.h"
 #include "telem.h"
-#if WIFI_ENABLED
 #include "net.h"
-#endif
 
 static void replyErr(const char *msg) { Serial.printf("ERR %s\n", msg); }
 
 int statusJson(char *body, size_t n) {
   int len = snprintf(body, n,
                      "{\"fw\":\"%s\",\"api\":%d,\"state\":\"%s\",\"heap\":%lu,\"uptime\":%lu,"
+                     "\"wifi\":\"%s\","
                      "\"profile\":\"%s\",\"w\":%d,\"h\":%d,\"format\":\"%s\",\"maxFrames\":%d,\"slots\":[",
                      FW_VERSION, API_VERSION, carStateName(motionGet().state),
                      (unsigned long)ESP.getFreeHeap(), (unsigned long)(millis() / 1000),
-                     DISP_PROFILE, DISP_W, DISP_H, dispFormatName(), ANIM_MAX_FRAMES);
+                     netModeName(), DISP_PROFILE, DISP_W, DISP_H, dispFormatName(), ANIM_MAX_FRAMES);
   for (int i = 0; i < CAR_STATE_COUNT; i++) {
     uint16_t frames; uint32_t bytes;
     bool file = animSlotInfo(i, frames, bytes);
@@ -128,18 +127,26 @@ static void handleCfg(char *args) {
 }
 
 static void handleName(const char *name) {
-#if WIFI_ENABLED
   char err[64];
   if (*name && !netSetName(name, err, sizeof err)) { replyErr(err); return; }
   Serial.printf("OK %s\n", *name ? name : netName());
-#else
-  replyErr("this build has no WiFi");
-#endif
+}
+
+// WIFI -> OK <mode>; WIFI ON / WIFI OFF switch the radio, as the touch pad does.
+static void handleWifi(const char *arg) {
+  bool on = !strcmp(arg, "ON");
+  if (*arg && !on && strcmp(arg, "OFF")) { replyErr("WIFI, WIFI ON or WIFI OFF"); return; }
+  if (*arg && !netSetOn(on)) { replyErr("the car is busy"); return; }
+  Serial.printf("OK %s\n", netModeName());
 }
 
 static void handleLine(char *line) {
   if (!strncmp(line, "NAME", 4) && (line[4] == 0 || line[4] == ' ')) {
     handleName(line + (line[4] ? 5 : 4));
+    return;
+  }
+  if (!strncmp(line, "WIFI", 4) && (line[4] == 0 || line[4] == ' ')) {
+    handleWifi(line + (line[4] ? 5 : 4));
     return;
   }
   if (!strncmp(line, "CFG", 3) && (line[3] == 0 || line[3] == ' ')) {

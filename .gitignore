@@ -17,4 +17,5 @@ gifs/
 
 # host test binary
 test/motion_test
+test/touch_test
 
