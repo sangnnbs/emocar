@@ -350,11 +350,6 @@ Not yet: an update from the Page with WiFi on (step 2), the `/configs` card clic
 browser and the changed setting tried on the pad (step 5), first setup from the hotspot on
 this build.
 
-Seen once, not explained, 2026-12-24: the car's USB link dropped three times in 40 s
-(18:03:56, 18:04:07, 18:04:36) right after the pad test; `/status` read `online` 6 s before
-the first drop and `off`, 25 s after a restart, after the second. A cable pulled by hand
-looks the same from the PC.
-
 Cost of step 5: the settings file on a car is dropped when the firmware's defaults change
 shape, so a car updated to this firmware gets its state settings back at their defaults.
 
