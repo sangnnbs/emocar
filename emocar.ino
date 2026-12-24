@@ -95,6 +95,7 @@ static bool calibrate() {
     while (millis() - t0 < CALIB_BLOCK_MS) {
       GyroRaw r;
       if (gyroDataReady() && gyroReadRaw(r)) { sx += r.x; sy += r.y; sz += r.z; n++; }
+      animTick();                                // the startup screen keeps its pace
       delay(2);
     }
     if (n == 0) { showNoData(); return false; }
@@ -129,6 +130,7 @@ void setup() {
   LittleFS.begin(true);            // true = format on first mount; on failure placeholders play
 
   animBegin();
+  animShowBoot();
 #if WIFI_ENABLED
   netBegin();                      // hotspot is up while the gyro calibrates
 #endif

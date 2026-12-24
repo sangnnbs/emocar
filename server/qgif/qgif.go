@@ -267,6 +267,37 @@ func SourceGIF(data []byte, f Format) (*Source, error) {
 	return s, nil
 }
 
+// SourceImage makes a one-frame source from a still picture, on the same opaque black
+// canvas a GIF frame gets. The caller decodes: this package pulls in no picture decoders,
+// so the Page's wasm build of it stays as it is.
+//
+// Dark art on a transparent background (a black icon, an SVG drawn in currentColor) would
+// vanish on that canvas: when a picture has transparency and what is drawn in it is dark
+// on average, its colours are inverted first, so the art comes out lit.
+func SourceImage(img image.Image, f Format) *Source {
+	b := img.Bounds()
+	art := image.NewRGBA(image.Rect(0, 0, b.Dx(), b.Dy())) // premultiplied, transparent kept
+	draw.Draw(art, art.Bounds(), img, b.Min, draw.Src)
+	var lum, alpha uint64
+	for i := 0; i < len(art.Pix); i += 4 {
+		lum += (299*uint64(art.Pix[i]) + 587*uint64(art.Pix[i+1]) + 114*uint64(art.Pix[i+2])) / 1000
+		alpha += uint64(art.Pix[i+3])
+	}
+	if alpha < uint64(len(art.Pix)/4)*255 && 2*lum < alpha {
+		for i := 0; i < len(art.Pix); i += 4 {
+			a := art.Pix[i+3]
+			art.Pix[i], art.Pix[i+1], art.Pix[i+2] = a-art.Pix[i], a-art.Pix[i+1], a-art.Pix[i+2]
+		}
+	}
+	canvas := image.NewRGBA(art.Bounds())
+	draw.Draw(canvas, canvas.Bounds(), image.NewUniform(color.Black), image.Point{}, draw.Src)
+	draw.Draw(canvas, canvas.Bounds(), art, image.Point{}, draw.Over)
+	// One second: the car redraws a one-frame animation every delay, and a still needs none.
+	s := &Source{W: b.Dx(), H: b.Dy(), Format: f, Delays: []uint16{1000}}
+	s.add(canvas)
+	return s
+}
+
 // SourceAnim takes an existing animation (a .qgif, e.g. the one a car plays now) as a
 // source, its frames drawn as the display shows them, for a panel of format f.
 // Delays are kept as they are.

@@ -37,3 +37,10 @@ bool animBuiltin(int slot, const uint8_t *&data, uint32_t &len); // the slot's P
 // and the temp file is gone.
 bool animUploadLenOk(uint32_t len);
 bool animCommitTmp(int slot, uint32_t len, QgifInfo &info, char *err, size_t errLen);
+
+// The startup screen: BOOT_ANIM_PATH, at most BOOT_MAX_FRAMES, looping from power-on until
+// the first animShow(). It arrives over USB only (cmd.cpp BOOT), through the same tmp file.
+bool animShowBoot();
+bool animBootInfo(uint16_t &frames, uint32_t &bytes);
+void animBootRemove();
+bool animBootCommitTmp(uint32_t len, QgifInfo &info, char *err, size_t errLen);

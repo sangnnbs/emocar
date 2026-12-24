@@ -6,11 +6,16 @@
 package main
 
 import (
+	"bytes"
 	_ "embed"
 	"emocar-server/qgif"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
+	"image"
+	_ "image/jpeg"
+	_ "image/png"
 	"io"
 	"log"
 	"net"
@@ -95,6 +100,8 @@ type libEntry struct {
 	path  string
 }
 
+var libExts = map[string]bool{".gif": true, ".qgif": true, ".png": true, ".jpg": true, ".jpeg": true}
+
 // Rescanned on every request so files dropped into the folders just appear.
 func scanLibrary() []libEntry {
 	var out []libEntry
@@ -107,7 +114,7 @@ func scanLibrary() []libEntry {
 		for _, f := range files {
 			name := f.Name()
 			ext := strings.ToLower(filepath.Ext(name))
-			if f.IsDir() || (ext != ".gif" && ext != ".qgif") || strings.HasPrefix(name, "preview_") {
+			if f.IsDir() || !libExts[ext] || strings.HasPrefix(name, "preview_") {
 				continue
 			}
 			if seen[name] {
@@ -140,10 +147,17 @@ func entryToAnim(e libEntry, p *Profile, o qgif.ConvOpts) (*qgif.Anim, error) {
 	if err != nil {
 		return nil, err
 	}
-	if e.Kind == "qgif" {
+	switch e.Kind {
+	case "qgif":
 		return qgif.DecodeQGIF(data)
+	case "gif":
+		return qgif.ConvertGIF(data, p.W, p.H, p.Format, o)
 	}
-	return qgif.ConvertGIF(data, p.W, p.H, p.Format, o)
+	img, _, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", e.Name, err)
+	}
+	return qgif.SourceImage(img, p.Format).Convert(p.W, p.H, o), nil
 }
 
 func optsFromQuery(q map[string][]string) (*Profile, qgif.ConvOpts, error) {
@@ -277,6 +291,16 @@ func handleCarPreview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	data, err := car.Get(n)
+	writeCarPreview(w, data, err)
+}
+
+// GET /api/boot/preview — the startup screen on the car, rendered for the browser.
+func handleBootPreview(w http.ResponseWriter, r *http.Request) {
+	data, err := car.GetBoot()
+	writeCarPreview(w, data, err)
+}
+
+func writeCarPreview(w http.ResponseWriter, data []byte, err error) {
 	if err != nil {
 		jsonErr(w, 502, err.Error())
 		return
@@ -296,22 +320,94 @@ func handleCarPreview(w http.ResponseWriter, r *http.Request) {
 	w.Write(g)
 }
 
+// convReq is what the tune dialog sends: a library entry and how to convert it.
+type convReq struct {
+	Name      string `json:"name"`
+	Profile   string `json:"profile"`
+	Threshold int    `json:"threshold"`
+	Invert    bool   `json:"invert"`
+	Scale     string `json:"scale"`
+	Dither    string `json:"dither"`
+	Zoom      int    `json:"zoom"`
+	PanX      int    `json:"panx"`
+	PanY      int    `json:"pany"`
+}
+
+// anim converts the entry for its profile. On an error, code is the HTTP status for it.
+func (req convReq) anim() (a *qgif.Anim, code int, err error) {
+	p, err := findProfile(req.Profile)
+	if err != nil {
+		return nil, 400, err
+	}
+	e, ok := findEntry(req.Name)
+	if !ok {
+		return nil, 404, errors.New("not in library")
+	}
+	a, err = entryToAnim(e, p, qgif.ConvOpts{Threshold: req.Threshold, Invert: req.Invert,
+		Scale: req.Scale, Dither: req.Dither, Zoom: req.Zoom, PanX: req.PanX, PanY: req.PanY})
+	if err != nil {
+		return nil, 400, err
+	}
+	// A ready-made .qgif may carry any geometry — refuse a mismatch before the car does.
+	if a.W != p.W || a.H != p.H || a.Format != p.Format {
+		return nil, 400, fmt.Errorf("%s is %dx%d %s but profile %s wants %dx%d %s",
+			req.Name, a.W, a.H, a.Format, p.ID, p.W, p.H, p.Format)
+	}
+	return a, 0, nil
+}
+
+// /api/boot — the startup screen: what the car plays from power-on until its face.
+// The car holds the frame limit (BOOT_MAX_FRAMES in config.h) and refuses a longer one.
+//
+//	GET            -> {"frames":n,"bytes":n}, 0 = none
+//	POST convReq   -> converts and sends it, answers like /api/assign
+//	DELETE         -> removes it: the panel stays blank until the face
+func handleBoot(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		frames, size, err := car.Boot()
+		if err != nil {
+			jsonErr(w, 502, err.Error())
+			return
+		}
+		writeJSON(w, map[string]any{"frames": frames, "bytes": size})
+	case http.MethodPost:
+		var req convReq
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			jsonErr(w, 400, "bad request body")
+			return
+		}
+		a, code, err := req.anim()
+		if err != nil {
+			jsonErr(w, code, err.Error())
+			return
+		}
+		blob := a.EncodeQGIF()
+		if err := car.PutBoot(blob); err != nil {
+			jsonErr(w, 502, err.Error())
+			return
+		}
+		log.Printf("startup screen: %s (%d frames, %d bytes)", req.Name, len(a.Bitmaps), len(blob))
+		writeJSON(w, map[string]any{"ok": true, "frames": len(a.Bitmaps), "bytes": len(blob)})
+	case http.MethodDelete:
+		if err := car.DelBoot(); err != nil {
+			jsonErr(w, 502, err.Error())
+			return
+		}
+		writeJSON(w, map[string]any{"ok": true})
+	default:
+		jsonErr(w, 405, "GET, POST or DELETE")
+	}
+}
+
 // POST /api/assign {"state":0..2,"name":"x.gif","profile":"sh1106_128x64",
 //
 //	"threshold":128,"invert":false,"scale":"fit","dither":"none",
 //	"zoom":100,"panx":0,"pany":0}
 func handleAssign(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		State     int    `json:"state"`
-		Name      string `json:"name"`
-		Profile   string `json:"profile"`
-		Threshold int    `json:"threshold"`
-		Invert    bool   `json:"invert"`
-		Scale     string `json:"scale"`
-		Dither    string `json:"dither"`
-		Zoom      int    `json:"zoom"`
-		PanX      int    `json:"panx"`
-		PanY      int    `json:"pany"`
+		State int `json:"state"`
+		convReq
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		jsonErr(w, 400, "bad request body")
@@ -321,26 +417,9 @@ func handleAssign(w http.ResponseWriter, r *http.Request) {
 		jsonErr(w, 400, fmt.Sprintf("state must be 0..%d", numStates-1))
 		return
 	}
-	p, err := findProfile(req.Profile)
+	a, code, err := req.anim()
 	if err != nil {
-		jsonErr(w, 400, err.Error())
-		return
-	}
-	e, ok := findEntry(req.Name)
-	if !ok {
-		jsonErr(w, 404, "not in library")
-		return
-	}
-	a, err := entryToAnim(e, p, qgif.ConvOpts{Threshold: req.Threshold, Invert: req.Invert,
-		Scale: req.Scale, Dither: req.Dither, Zoom: req.Zoom, PanX: req.PanX, PanY: req.PanY})
-	if err != nil {
-		jsonErr(w, 400, err.Error())
-		return
-	}
-	// A ready-made .qgif may carry any geometry — refuse a mismatch before the car does.
-	if a.W != p.W || a.H != p.H || a.Format != p.Format {
-		jsonErr(w, 400, fmt.Sprintf("%s is %dx%d %s but profile %s wants %dx%d %s",
-			req.Name, a.W, a.H, a.Format, p.ID, p.W, p.H, p.Format))
+		jsonErr(w, code, err.Error())
 		return
 	}
 	blob := a.EncodeQGIF()
@@ -370,8 +449,8 @@ func handleUpload(w http.ResponseWriter, r *http.Request) {
 	defer f.Close()
 	name := filepath.Base(hdr.Filename)
 	ext := strings.ToLower(filepath.Ext(name))
-	if ext != ".gif" && ext != ".qgif" {
-		jsonErr(w, 400, "only .gif or .qgif")
+	if !libExts[ext] {
+		jsonErr(w, 400, "only .gif, .qgif, .png or .jpg")
 		return
 	}
 	if err := os.MkdirAll(uploadsDir, 0o755); err != nil {
@@ -460,6 +539,8 @@ func main() {
 	http.HandleFunc("/api/car/status", handleCarStatus)
 	http.HandleFunc("/api/car/preview/", handleCarPreview)
 	http.HandleFunc("/api/assign", handleAssign)
+	http.HandleFunc("/api/boot", handleBoot)
+	http.HandleFunc("/api/boot/preview", handleBootPreview)
 	http.HandleFunc("/api/assignments", handleAssignments)
 	http.HandleFunc("/api/upload", handleUpload)
 	if *app != "" {

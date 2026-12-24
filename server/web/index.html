@@ -71,9 +71,11 @@
   .statepick button.sel { border-color: var(--accent); color: var(--accent); }
   #msg { min-height: 20px; font-size: 13px; }
   #msg.ok { color: var(--ok); } #msg.bad { color: var(--bad); }
-  #uplabel { display: inline-block; border: 1px dashed var(--edge); border-radius: 8px;
+  #uplabel, #bootpick { display: inline-block; border: 1px dashed var(--edge); border-radius: 8px;
              padding: 6px 14px; color: var(--dim); cursor: pointer; }
-  #uplabel:hover { border-color: var(--accent); color: var(--accent); }
+  #uplabel:hover, #bootpick:hover { border-color: var(--accent); color: var(--accent); }
+  #boot { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  #bootcard { width: 190px; cursor: default; }
 </style>
 </head>
 <body>
@@ -88,8 +90,23 @@
   <h2 data-i18n="anim.on_car"></h2>
   <div class="states" id="states"></div>
 
+  <h2 data-i18n="anim.boot"></h2>
+  <div id="boot">
+    <div class="card" id="bootcard">
+      <div class="oled" id="bootslot"></div>
+      <div class="tag" id="boottag">–</div>
+    </div>
+    <div>
+      <div class="row">
+        <label id="bootpick"><span data-i18n="anim.boot_import"></span><input type="file" id="bootfile" accept=".gif,.qgif,.png,.jpg,.jpeg,.svg" hidden></label>
+        <button id="bootdel" type="button" disabled data-i18n="anim.boot_remove"></button>
+      </div>
+      <div class="hint" data-i18n="anim.boot_hint"></div>
+    </div>
+  </div>
+
   <h2><span data-i18n="anim.library"></span>
-    <label id="uplabel"><span data-i18n="anim.add_gif"></span><input type="file" id="upfile" accept=".gif,.qgif" hidden></label>
+    <label id="uplabel"><span data-i18n="anim.add_file"></span><input type="file" id="upfile" accept=".gif,.qgif,.png,.jpg,.jpeg,.svg" hidden></label>
   </h2>
   <div class="gallery" id="gallery"></div>
 </main>
@@ -123,6 +140,7 @@
     </div>
     <div class="row">
       <button class="primary" id="apply" data-i18n="anim.send"></button>
+      <button id="applyboot" data-i18n="anim.send_boot"></button>
       <button id="cancel" data-i18n="anim.close"></button>
       <span id="msg"></span>
     </div>
@@ -142,6 +160,7 @@ const STATES = [
 const $ = id => document.getElementById(id);
 let selState = 0;          // state targeted by the next assignment
 let tuneName = null, tuneKind = null;
+let tuneBoot = false;      // the tune panel was opened for the startup screen, not a state
 let panX = 0, panY = 0;    // panel-pixel pan of the zoomed image (drag on the preview)
 let ASSIGN = STATES.map(() => null);   // per state: {name,frames,bytes} the server last pushed
 
@@ -282,8 +301,10 @@ function tuneURL() {
                                   zoom: $('kzoom').value, panx: panX, pany: panY });
   return '/api/preview?' + p;
 }
-function openTune(name, kind) {
-  tuneName = name; tuneKind = kind;
+function openTune(name, kind, boot) {
+  tuneName = name; tuneKind = kind; tuneBoot = !!boot;
+  $('apply').style.display = tuneBoot ? 'none' : '';
+  $('applyboot').className = tuneBoot ? 'primary' : '';
   $('tname').textContent = name;
   $('knobs').style.display = kind === 'qgif' ? 'none' : '';   // ready-made: no knobs
   const mono = profile.format === 'mono1';                    // threshold/dither/invert are 1-bit knobs
@@ -303,6 +324,7 @@ function openTune(name, kind) {
     info += ` — <span class="warn">${tr('anim.already_on',
       { name, states: elsewhere.map(i => STATES[i].name).join(' + ') })}</span>`;
   $('tinfo').innerHTML = info;
+  if (tuneBoot) { $('statepick').textContent = tr('anim.boot'); $('tinfo').textContent = ''; }
   $('msg').textContent = ''; $('msg').className = '';
   $('timg').src = tuneURL();
   $('tune').classList.add('open');
@@ -362,53 +384,108 @@ $('kreset').onclick = resetView;
 $('cancel').onclick = () => $('tune').classList.remove('open');
 $('tune').onclick = e => { if (e.target === $('tune')) $('tune').classList.remove('open'); };
 
-$('apply').onclick = async () => {
-  $('apply').disabled = true;
+// Convert the tuned gif and send it to `url`; `after` refreshes what the send changed.
+async function sendTuned(btn, url, extra, after) {
+  btn.disabled = true;
   $('msg').textContent = tr('anim.converting'); $('msg').className = '';
   try {
-    const r = await fetch('/api/assign', {
+    const r = await fetch(url, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ state: selState, name: tuneName, profile: profile.id,
+      body: JSON.stringify({ ...extra, name: tuneName, profile: profile.id,
                              threshold: +$('kthr').value, dither: $('kdither').value,
                              invert: $('kinv').checked, scale: $('kscale').value,
                              zoom: +$('kzoom').value, panx: panX, pany: panY }),
     });
     const j = await r.json();
     if (r.ok && j.ok) {
-      await loadAssignments();
-      refreshSlot(selState); poll();
-      openTune(tuneName, tuneKind);          // refresh the "now has" line + warning
+      await after();
       $('msg').textContent = tr('anim.sent',
                                  { frames: j.frames, kb: (j.bytes / 1024).toFixed(1) });
       $('msg').className = 'ok';
     } else { $('msg').textContent = j.error || tr('anim.failed'); $('msg').className = 'bad'; }
   } catch (e) { $('msg').textContent = e.message; $('msg').className = 'bad'; }
-  $('apply').disabled = false;
+  btn.disabled = false;
+}
+$('apply').onclick = () => sendTuned($('apply'), '/api/assign', { state: selState }, async () => {
+  await loadAssignments();
+  refreshSlot(selState); poll();
+  openTune(tuneName, tuneKind);          // refresh the "now has" line + warning
+});
+$('applyboot').onclick = () => sendTuned($('applyboot'), '/api/boot', {}, refreshBoot);
+
+// ---------------- startup screen ----------------
+async function refreshBoot() {
+  let b = null;
+  try { const r = await fetch('/api/boot'); if (r.ok) b = await r.json(); } catch {}
+  $('boottag').textContent = !b ? '–' : b.frames
+    ? tr('anim.frames_kb', { frames: b.frames, kb: (b.bytes / 1024).toFixed(1) })
+    : tr('anim.boot_none');
+  $('bootdel').disabled = !(b && b.frames);
+  $('bootslot').textContent = '';
+  if (b && b.frames) {
+    const img = new Image();
+    img.alt = tr('anim.boot');
+    img.onload = () => { $('bootslot').textContent = ''; $('bootslot').appendChild(img); };
+    img.src = `/api/boot/preview?ts=${Date.now()}`;
+  }
+}
+$('bootfile').onchange = async () => {
+  const name = await uploadFile($('bootfile'));
+  if (name) openTune(name, name.split('.').pop().toLowerCase(), true);
+};
+$('bootdel').onclick = async () => {
+  $('bootdel').disabled = true;
+  try { await fetch('/api/boot', { method: 'DELETE' }); } catch {}
+  refreshBoot();
 };
 
 // ---------------- upload ----------------
-$('upfile').onchange = async () => {
-  const f = $('upfile').files[0];
-  if (!f) return;
+// The server has no SVG renderer and the browser does: draw the SVG here, upload a PNG.
+async function svgToPng(f) {
+  const url = URL.createObjectURL(f);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    // 1024 on the long side, whatever size the file states: the tune panel scales it down.
+    const k = 1024 / Math.max(img.naturalWidth, img.naturalHeight);
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const png = await new Promise(done => c.toBlob(done, 'image/png'));
+    return new File([png], f.name.replace(/\.svg$/i, '.png'), { type: 'image/png' });
+  } finally { URL.revokeObjectURL(url); }
+}
+
+// Copy the chosen file into the library. Returns its name there, or null.
+async function uploadFile(input) {
+  let f = input.files[0];
+  if (!f) return null;
+  if (/\.svg$/i.test(f.name)) {
+    try { f = await svgToPng(f); }
+    catch { input.value = ''; alert(tr('anim.upload_failed')); return null; }
+  }
   const fd = new FormData();
   fd.append('file', f);
   const r = await fetch('/api/upload', { method: 'POST', body: fd });
   const j = await r.json();
-  if (j.ok) loadLibrary();
-  else alert(j.error || tr('anim.upload_failed'));
-  $('upfile').value = '';
-};
+  input.value = '';
+  if (!j.ok) { alert(j.error || tr('anim.upload_failed')); return null; }
+  await loadLibrary();
+  return j.name;
+}
+$('upfile').onchange = () => uploadFile($('upfile'));
 
 // ---------------- boot ----------------
 buildCards();
 loadAssignments()
   .then(() => loadProfiles())        // also does the first loadLibrary()/refreshSlot()
   .then(() => poll())
-  .then(on => { if (on) STATES.forEach((_, i) => refreshSlot(i)); });
+  .then(on => { if (on) { STATES.forEach((_, i) => refreshSlot(i)); refreshBoot(); } });
 setInterval(async () => {
   const wasOff = !$('dot').classList.contains('on');
   const on = await poll();
-  if (on && wasOff) STATES.forEach((_, i) => refreshSlot(i));   // car just appeared
+  if (on && wasOff) { STATES.forEach((_, i) => refreshSlot(i)); refreshBoot(); }   // car just appeared
 }, 5000);
 </script>
 </body>
