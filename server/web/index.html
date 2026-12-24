@@ -414,7 +414,6 @@ $('apply').onclick = () => sendTuned($('apply'), '/api/assign', { state: selStat
 $('applyboot').onclick = () => sendTuned($('applyboot'), '/api/boot', {}, refreshBoot);
 
 // ---------------- startup screen ----------------
-// What the car plays from power-on until its face. It goes over USB only.
 async function refreshBoot() {
   let b = null;
   try { const r = await fetch('/api/boot'); if (r.ok) b = await r.json(); } catch {}
@@ -423,14 +422,13 @@ async function refreshBoot() {
     : tr('anim.boot_none');
   $('bootdel').disabled = !(b && b.frames);
   $('bootslot').textContent = '';
-  if (b && b.frames) {                     // what the car holds, read back from it
+  if (b && b.frames) {
     const img = new Image();
     img.alt = tr('anim.boot');
     img.onload = () => { $('bootslot').textContent = ''; $('bootslot').appendChild(img); };
     img.src = `/api/boot/preview?ts=${Date.now()}`;
   }
 }
-// Import: the file joins the library, then the tune panel opens on it for the startup screen.
 $('bootfile').onchange = async () => {
   const name = await uploadFile($('bootfile'));
   if (name) openTune(name, name.split('.').pop().toLowerCase(), true);

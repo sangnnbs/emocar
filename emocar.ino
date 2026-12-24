@@ -130,7 +130,7 @@ void setup() {
   LittleFS.begin(true);            // true = format on first mount; on failure placeholders play
 
   animBegin();
-  animShowBoot();                  // the startup screen, until the face below
+  animShowBoot();
 #if WIFI_ENABLED
   netBegin();                      // hotspot is up while the gyro calibrates
 #endif

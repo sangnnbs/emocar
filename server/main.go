@@ -100,7 +100,6 @@ type libEntry struct {
 	path  string
 }
 
-// What the library takes: animations, ready-made .qgif, and still pictures (one frame).
 var libExts = map[string]bool{".gif": true, ".qgif": true, ".png": true, ".jpg": true, ".jpeg": true}
 
 // Rescanned on every request so files dropped into the folders just appear.
@@ -301,7 +300,6 @@ func handleBootPreview(w http.ResponseWriter, r *http.Request) {
 	writeCarPreview(w, data, err)
 }
 
-// writeCarPreview answers with a .qgif read from the car as a GIF the browser plays.
 func writeCarPreview(w http.ResponseWriter, data []byte, err error) {
 	if err != nil {
 		jsonErr(w, 502, err.Error())

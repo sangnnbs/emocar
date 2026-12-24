@@ -292,7 +292,6 @@ func (l *carLink) get(cmd string) ([]byte, error) {
 
 func (l *carLink) Put(slot int, blob []byte) error { return l.put(fmt.Sprintf("PUT %d", slot), blob) }
 
-// The startup screen: what the car plays from power-on until its face.
 func (l *carLink) PutBoot(blob []byte) error { return l.put("BOOT", blob) }
 
 func (l *carLink) DelBoot() error {

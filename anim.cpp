@@ -80,7 +80,6 @@ static void probeSlot(int i) {
   if (!fsValid[i]) fsBytes[i] = 0;
 }
 
-// Open a checked .qgif file as the current animation and load its delay table.
 static bool openFile(const char *path, const QgifInfo &info) {
   closeCurFile();
   curFile = LittleFS.open(path, "r");
@@ -229,7 +228,7 @@ bool animShowBoot() {
   QgifInfo info; uint32_t size;
   if (!qgifCheckFile(BOOT_ANIM_PATH, info, size) || !openFile(BOOT_ANIM_PATH, info)) return false;
   cur = CUR_BOOT; frame = 0; nextAt = millis();
-  animTick();                            // draw frame 0 now
+  animTick();
   return true;
 }
 

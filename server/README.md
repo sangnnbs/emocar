@@ -79,19 +79,6 @@ sequence, so touching them would reboot the car every time the server connected.
   Ready-made `.qgif` files are sent as-is, no knobs.
 - **+ add GIF** copies a new file into the uploads folder (`gifs/` next to the binary by
   default) and it appears in the library.
-- **Startup screen**: what the car plays from power-on until its face (the panel is blank
-  when there is none). The card shows the one on the car, read back from it. **Import a
-  GIF or picture…** adds the file to the library and opens the tune panel on it: check the
-  preview, then **Save as startup screen**. A library entry gets the same button next to
-  **Send to car**. At most 30 frames (`BOOT_MAX_FRAMES` in config.h; the car refuses a
-  longer one). **Remove** takes it off the car. It goes over USB only: the Page has no
-  part in it.
-- **Pictures**: the library also takes `.png` and `.jpg`, and the two upload buttons take
-  `.svg` too: the page draws it and uploads a `.png` (an `.svg` put in a library folder by
-  hand is not listed). A picture is one frame, with the
-  same knobs as a GIF, for the startup screen or for a state (a still face). A transparent
-  picture lands on black; when its art is dark (a black icon), the colours are inverted
-  first so the art is lit. **invert** flips either result.
 
 - **Sensor dashboard** (`/dashboard`, linked from the top of the page) shows the gyro
   live while the car is plugged in: rates per axis with their turn direction, a 3D board
@@ -131,10 +118,6 @@ never buffered in RAM.
 | `CFG` | `OK {"cur":{NAME:value…},"def":{…}}` — the state conditions, named as in config.h |
 | `CFG SET NAME=v …` | the same, after validating, applying and saving all of them; `ERR <why>` and nothing changed if one is rejected |
 | `CFG RESET` | the same, back to the sketch's defaults |
-| `BOOT` | `OK <frames> <bytes>`, the startup screen on the car; `0 0` = none |
-| `BOOT <len>` | as `PUT`, into the startup screen; `ERR <n> frames, at most 30` for a longer one |
-| `BOOT GET` | as `GET`, the startup screen (`ERR no startup screen` when there is none) |
-| `BOOT DEL` | `OK`; the startup screen is removed |
 
 Replies are one line starting `OK` / `ERR` / `READY` / `ACK`. The port can also carry
 telemetry and, in development builds (`DEBUG_LOG 1`), debug lines, so a client reads past
