@@ -1,5 +1,4 @@
 #include "config.h"
-#if WIFI_ENABLED
 
 #include <Arduino.h>
 #include <WiFi.h>
@@ -12,6 +11,7 @@
 #include <Update.h>
 #include <esp_ota_ops.h>
 #include <esp_app_format.h>
+#include <esp_system.h>
 #include <uri/UriBraces.h>
 #include "net.h"
 #include "anim.h"
@@ -21,14 +21,14 @@
 #include "setup_page.h"
 #include "app_page.h"
 
-enum Mode { JOINING, SETUP, ONLINE };
+enum Mode { OFF, JOINING, SETUP, ONLINE };
 enum Join { J_IDLE, J_TRYING, J_OK, J_FAIL };
 
 static WebServer server(80);
 static DNSServer dns;
 
 static char host[16];
-static Mode mode = SETUP;
+static Mode mode = OFF;
 static Join join = J_IDLE;
 static String trySsid, tryPass;
 static const char *failWhy = "";
@@ -117,7 +117,7 @@ static void handleStatus() {
 
 static void sendCfg() {
   StreamString body;
-  body.reserve(1280);
+  body.reserve(1800);
   cfgPrintJson(body);
   server.sendHeader("Cache-Control", "no-store");
   sendJson(body);
@@ -336,7 +336,7 @@ bool netSetName(const char *name, char *err, size_t n) {
   return true;
 }
 
-static void startSetup() {
+static void startSetup(const char *note = "") {
   WiFi.mode(WIFI_AP_STA);
   WiFi.softAP(host, WIFI_AP_PASS);
   const IPAddress ap(192, 168, 4, 1);
@@ -347,7 +347,98 @@ static void startSetup() {
   WiFi.scanNetworks(true);
 
   mode = SETUP;
-  showMsg("SCAN QR", host, "", millis());
+  showMsg("SCAN QR", host, note, millis());
+}
+
+// ---- the radio, on and off --------------------------------------------------------------
+//
+// Off at power-on: the radio costs ~80-100 mA, half the battery. It comes on from the touch
+// pad or the USB `WIFI ON`, and stays on until it is switched off or the car loses power.
+// Two restarts must come back with it on, or the car would drop off the WiFi by itself:
+//   - a restart the car did while the radio was on (an update, a rename, a state switched on
+//     from the Page): `keepOn` sits in memory that a restart keeps and a power-on doesn't;
+//   - firmware still on trial after an update: it is confirmed by answering /status, so it
+//     has to be reachable. This also covers the update from a firmware that had no `keepOn`.
+#define KEEP_ON 0x57694f6eu
+RTC_NOINIT_ATTR static uint32_t keepOn;
+
+static bool onAtBoot() {
+  if (esp_reset_reason() == ESP_RST_SW && keepOn == KEEP_ON) return true;
+  esp_ota_img_states_t st;
+  return esp_ota_get_state_partition(esp_ota_get_running_partition(), &st) == ESP_OK &&
+         st == ESP_OTA_IMG_PENDING_VERIFY;
+}
+
+static void radioOn(const char *note = "") {
+  WiFi.setHostname(host);
+  String ssid, pass;
+  if (loadSaved(ssid, pass)) {
+    WiFi.mode(WIFI_STA);
+    WiFi.begin(ssid.c_str(), pass.c_str());
+    joinStart = millis();
+    mode = JOINING;
+    showMsg("WIFI ON", "joining", ssid.c_str(), joinStart);
+  } else {
+    startSetup(note);
+  }
+  MDNS.begin(host);
+  server.begin();
+  keepOn = KEEP_ON;
+}
+
+static void radioOff() {
+  server.stop();
+  MDNS.end();
+  dns.stop();
+  WiFi.scanDelete();
+  WiFi.setAutoReconnect(false);
+  WiFi.softAPdisconnect(true);
+  WiFi.disconnect(true);
+  WiFi.mode(WIFI_OFF);
+  mode = OFF;
+  join = J_IDLE;
+  online = stationSeen = false;
+  forgetAt = 0;
+  tryPass = "";
+  keepOn = 0;
+}
+
+bool netIsOn() { return mode != OFF; }
+const char *netModeName() {
+  return mode == OFF ? "off" : mode == SETUP ? "setup" : mode == JOINING ? "joining" : "online";
+}
+bool netBusy() { return upStarted || rebootAt; }
+
+bool netSetOn(bool on) {
+  if (netBusy()) return false;
+  if (on == (mode != OFF)) return true;
+  if (on) radioOn();
+  else { radioOff(); showMsg("WIFI OFF", host, "", millis()); }
+  return true;
+}
+
+bool netForget() {
+  if (netBusy()) return false;
+  Preferences p;
+  p.begin("wifi", false);
+  p.clear();
+  p.end();
+  if (mode != OFF) radioOff();
+  radioOn("WiFi forgotten");
+  return true;
+}
+
+void netShowMsg(const char *l1, const char *l2, const char *l3) { showMsg(l1, l2, l3, millis()); }
+
+void netShowInfo() {
+  if (netBusy()) return;
+  char where[24];
+  if (mode == ONLINE && WiFi.status() == WL_CONNECTED)
+    snprintf(where, sizeof where, "%s", WiFi.localIP().toString().c_str());
+  else
+    snprintf(where, sizeof where, "%s", mode == OFF ? "WiFi off" : mode == SETUP ? "setup: 192.168.4.1"
+                                        : mode == JOINING ? "joining WiFi" : "WiFi lost");
+  showMsg(host, where, "fw " FW_VERSION, millis());
 }
 
 void netBegin() {
@@ -363,18 +454,6 @@ void netBegin() {
              (unsigned)(mac >> 32) & 0xff, (unsigned)(mac >> 40) & 0xff);
   }
   WiFi.persistent(false);
-  WiFi.setHostname(host);
-
-  String ssid, pass;
-  if (loadSaved(ssid, pass)) {
-    WiFi.mode(WIFI_STA);
-    WiFi.begin(ssid.c_str(), pass.c_str());
-    joinStart = millis();
-    mode = JOINING;
-  } else {
-    startSetup();
-  }
-  MDNS.begin(host);
 
   server.on("/", HTTP_GET, [] { server.send_P(200, "text/html", mode == SETUP ? SETUP_HTML : APP_HTML); });
   server.on("/scan", HTTP_GET, setupOnly(handleScan));
@@ -392,7 +471,8 @@ void netBegin() {
   server.collectHeaders(headers, 2);
   server.onNotFound(handleOther);
   server.enableCORS();
-  server.begin();
+
+  if (onAtBoot()) radioOn();
 }
 
 static void tickJoining(uint32_t now) {
@@ -463,14 +543,14 @@ void netTick(uint32_t now) {
     delay(100);
     ESP.restart();
   }
-  if (mode == JOINING) tickJoining(now);
-  else if (mode == SETUP) tickSetup(now);
-  else tickOnline(now);
-  server.handleClient();
+  if (mode != OFF) {
+    if (mode == JOINING) tickJoining(now);
+    else if (mode == SETUP) tickSetup(now);
+    else tickOnline(now);
+    server.handleClient();
+  }
   if (msgShownAt && (int32_t)(now - msgShownAt) >= WIFI_IP_SHOW_MS) {   // signed: `now` is stale after an upload
     msgShownAt = 0;
     animShow(motionGet().state);
   }
 }
-
-#endif

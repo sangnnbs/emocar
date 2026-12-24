@@ -1,5 +1,5 @@
 // cmd.h — line-framed command protocol over USB serial, spoken by the Go server in server/:
-//   STATUS          -> OK {fw, api, slot files, heap, uptime, display profile}
+//   STATUS          -> OK {fw, api, slot files, heap, uptime, wifi, display profile}
 //   ZERO            -> OK; the telemetry orientation restarts from the current pose
 //   TELEM <s>       -> (no reply) stream telemetry for <s> seconds, 0 stops; see telem.h
 //   GET <n>         -> OK <len> + <len> raw bytes of the slot's .qgif
@@ -9,9 +9,11 @@
 //   CFG SET NAME=v NAME=v ...  -> the same, after applying and saving all of them;
 //                      ERR <why> and nothing changed if any one is rejected
 //   CFG RESET       -> the same, back to the config.h defaults
-//   NAME            -> OK <name>: the hotspot and <name>.local name (WiFi builds)
+//   NAME            -> OK <name>: the hotspot and <name>.local name
 //   NAME <name>     -> OK <name>, saved, and the car restarts into it a second later;
 //                      ERR <why> for anything but 1-15 of a-z 0-9 -
+//   WIFI            -> OK off|setup|joining|online
+//   WIFI ON|OFF     -> the same, after switching the radio (what the touch pad's hold does)
 // A line longer than CMD_LINE_MAX is answered ERR and ignored, never cut short.
 // Replies start with OK / ERR / READY / ACK; any other line is telemetry or a debug log.
 // A PUT blocks the loop for the transfer. The same slots take uploads over WiFi (net.cpp).

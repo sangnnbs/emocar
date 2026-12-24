@@ -165,6 +165,67 @@ panel up again and sends the screen U8g2 still holds, so a text screen comes bac
 U8g2's init waits 120 ms on a reset pin this panel doesn't have. With the frame that
 follows, that overran the gyro FIFO (160 ms deep), so the wait is skipped here.
 
+## Touch pad
+
+A TTP223 on GPIO3, HIGH while touched (`touch.*`). Read in `loop()`, no interrupt: the
+gestures are tens of milliseconds and longer, and the loop comes round every few.
+
+| Gesture | Is | Reported | Does, by default |
+|---|---|---|---|
+| tap | one touch released within `TOUCH_TAP_MAX_MS` (800 ms) | once `TOUCH_TAP_GAP_MS` (500 ms) has passed with no second tap | nothing |
+| double tap | two taps, the second begun within the gap | once the gap has passed with no third tap | nothing |
+| triple tap | three taps | at the third release | name, address and firmware on the OLED for 5 s |
+| hold ready | still touched at `TOUCH_HOLD_MS` (3 s) | at that moment | the OLED says `HOLD`, what letting go does and what holding on does |
+| hold | released between the hold time and `TOUCH_LONG_MS` (8 s) | at the release | WiFi on / off |
+| long hold | still touched at `TOUCH_LONG_MS` | at that moment, once | forget the saved WiFi, open the setup hotspot |
+
+- **What a gesture does is a setting**, like the times: `TOUCH_*_DO` in config.h are the
+  defaults, `cfg` holds the live values, the server's `/configs` page changes them. The
+  actions are nothing, show name and address, WiFi on/off, forget the WiFi (`TouchAction`).
+  Not on the Page: it is a developer's choice, not an owner's.
+- **A hold is reported at the release**, not at 3 s: a finger on its way to a long hold
+  (forget the WiFi) must not do the hold's action (WiFi on/off) first. The `HOLD` screen at
+  3 s is how the owner knows when to let go; it replaces the LED the plan had, because the
+  board's LED is on SDA.
+- A touch longer than a tap and shorter than a hold is a hold given up: nothing happens,
+  and taps before it are dropped.
+- **A single or double tap waits for the gap**, since another tap may follow; a triple tap
+  doesn't wait. With nothing on tap and double tap, nothing is seen to wait.
+- **A pad already touched at boot is ignored until it is let go**: a shorted wire would
+  otherwise be an 8 s hold and forget the WiFi at every switch-on.
+- Nothing acts while an update is arriving or the car is about to restart.
+- A level counts once it has stayed `TOUCH_DEBOUNCE_MS` (30 ms), so a spike on the wire is
+  no touch and a drop-out inside a touch doesn't split it in two.
+- The pin is pulled down: a car with no pad reads "not touched" forever. Such a car
+  switches its WiFi with `WIFI ON` / `WIFI OFF` over USB.
+- Measured on the car (2026-12-13, first build: tap / hold / long hold only): taps of 162,
+  232, 401 and 441 ms, so the tap limit is 800 ms, not the 500 ms it started at; holds of
+  2.1 and 4.8 s; the long hold at 8.03 s. Nothing reported in 10 s untouched. Second build
+  (the table above): triple taps with taps of 117–168 ms, holds let go at 3.3 and 3.4 s,
+  the long hold at 8.00 s.
+- The logic is `touchStep(state, level, now, times)`, with no pin in it, so it runs on the
+  host (`test/touch_test.cpp`).
+
+## WiFi off and on
+
+The radio costs ~80–100 mA, half the battery, so it is **off at power-on** and switched by
+the touch pad's hold (or `WIFI ON` / `WIFI OFF` over USB). Off is `WiFi.mode(WIFI_OFF)`:
+no web server, no mDNS, no hotspot. On joins the saved WiFi, or opens the setup hotspot
+when nothing is saved or the join fails.
+
+Two restarts come back with the radio on, or the car would leave the WiFi by itself:
+
+- **A restart the car did while the radio was on** — an update, a rename, a state switched
+  on from the Page (the gyro needs a boot to calibrate). A flag in memory that a restart
+  keeps and a power-on doesn't (`RTC_NOINIT`), honoured only when the reset reason is a
+  software restart.
+- **Firmware still on trial after an update.** It is confirmed by answering `/status`, so
+  it must be reachable; otherwise the next power cycle would roll it back. This also covers
+  the update from a firmware older than the flag (v0.4.x, where WiFi was always on).
+
+Not saved on flash on purpose: a car switched off and on again starts with the radio off,
+whatever it was doing before.
+
 ## The priority ladder
 
 The commit hold depends on which way the state moves along the ladder (DIZZY > HAPPY >
@@ -394,7 +455,8 @@ bit 1 = dark, U8g2 bit 1 = lit). A frame's delay is counted from the start of it
 
 ## Tests
 
-`motion.*` is pure logic — no I2C, no display — so it runs on the host against a fake clock:
+`motion.*` is pure logic — no I2C, no display — so it runs on the host against a fake clock,
+and so does the touch pad's gesture logic (`touchStep`):
 
 ```bash
 make -C test test        # compiles motion.cpp with a stub Arduino.h and asserts each scenario
