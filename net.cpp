@@ -407,7 +407,6 @@ bool netIsOn() { return mode != OFF; }
 const char *netModeName() {
   return mode == OFF ? "off" : mode == SETUP ? "setup" : mode == JOINING ? "joining" : "online";
 }
-// An update is arriving or the car is about to restart: the screen and the radio are taken.
 bool netBusy() { return upStarted || rebootAt; }
 
 bool netSetOn(bool on) {
@@ -418,7 +417,6 @@ bool netSetOn(bool on) {
   return true;
 }
 
-// Clear the saved WiFi and open the setup hotspot, whatever the radio was doing.
 bool netForget() {
   if (netBusy()) return false;
   Preferences p;
@@ -432,7 +430,6 @@ bool netForget() {
 
 void netShowMsg(const char *l1, const char *l2, const char *l3) { showMsg(l1, l2, l3, millis()); }
 
-// The car's name, where it is on the network, and its firmware, for WIFI_IP_SHOW_MS.
 void netShowInfo() {
   if (netBusy()) return;
   char where[24];

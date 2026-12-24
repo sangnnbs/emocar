@@ -51,8 +51,6 @@ extern "C" bool verifyRollbackLater() { return true; }
 static bool gyroOn;                // decided at boot from the saved config
 
 // ---- touch pad -----------------------------------------------------------------------------
-// What each gesture does is a setting (TOUCH_*_DO, cfg.h). Nothing here acts while an
-// update is arriving or the car is about to restart.
 
 static const char *actionWord(uint32_t a) {
   return a == DO_INFO ? "show name" : a == DO_WIFI ? (netIsOn() ? "WiFi off" : "WiFi on")
@@ -65,7 +63,6 @@ static void doAction(uint32_t a) {
   else if (a == DO_FORGET) netForget();
 }
 
-// Still touched at the hold time: say what letting go now does, and what holding on does.
 static void holdCue() {
   if (cfg.touchHoldDo == DO_NOTHING) return;
   char l2[24], l3[24] = "";

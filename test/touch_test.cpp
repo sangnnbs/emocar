@@ -18,7 +18,7 @@ static const int GAP = TOUCH_TAP_GAP_MS;
 static TouchState st;
 static uint32_t now;
 static std::vector<TouchEvent> seen;
-static int stepMs = 5;                           // loop period
+static int stepMs = 5;
 
 // A car that booted with the pad untouched.
 static void reset(int step = 5) {

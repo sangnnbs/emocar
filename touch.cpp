@@ -33,7 +33,7 @@ TouchEvent touchStep(TouchState &t, bool level, uint32_t now, const TouchTimes &
       t.readySent = t.longSent = false;
       return TOUCH_NONE;
     }
-    t.upSince = t.rawSince;                      // the moment the finger left
+    t.upSince = t.rawSince;
     t.heldMs = t.upSince - t.downSince;
     if (t.heldMs <= c.tapMaxMs) {
       if (++t.taps < 3) return TOUCH_NONE;       // one or two: wait and see if more follow
