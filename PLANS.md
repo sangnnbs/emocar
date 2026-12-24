@@ -317,7 +317,7 @@ Gestures and why they work this way: DESIGN.md — Touch pad.
    `WIFI_ENABLED` flag removed; `WIFI ON|OFF` over USB → on the car: on, off, on again;
    an update from the Page with WiFi on comes back on
 3. [x] Long hold 8 s = forget the saved WiFi → the setup hotspot opens
-4. [ ] Triple tap = name, address and firmware on the OLED
+4. [x] Triple tap = name, address and firmware on the OLED
 5. [ ] What each gesture does and the gesture times are settings: the Touch pad card on
    `/configs` → change one, try it on the car
 6. [ ] Battery draw with WiFi off, measured
@@ -338,10 +338,22 @@ Tested on the car `emocar-5674`, 2026-12-13, desk build of `feat-touch`:
   setup; hold 3 s switched WiFi on (joined, answered) and off again; the long hold at 8 s
   forgot the WiFi and the hotspot `emocar-5674` was seen from the PC.
 
-Not yet: what the OLED shows at each step (seen only by the person holding the car), an
-update from the Page with WiFi on (step 2), the `/configs` card against a car (step 5; the
-card renders, the settings were changed over USB), first setup from the hotspot on this
-build.
+Same car, 2026-12-24, `feat-touch` rebased on feature G (startup screen):
+
+- Over USB: WiFi off after power-on; the faces and the startup screen are still on the car.
+- On the pad, read from the OLED by the owner: triple tap shows the info screen; hold 3 s
+  shows `HOLD`; letting go switched WiFi on, a second hold switched it off.
+- The request the `/configs` card sends: a hold time of 2000 ms saved and read back from
+  the car, 50 ms refused.
+
+Not yet: an update from the Page with WiFi on (step 2), the `/configs` card clicked in a
+browser and the changed setting tried on the pad (step 5), first setup from the hotspot on
+this build.
+
+Seen once, not explained, 2026-12-24: the car's USB link dropped three times in 40 s
+(18:03:56, 18:04:07, 18:04:36) right after the pad test; `/status` read `online` 6 s before
+the first drop and `off`, 25 s after a restart, after the second. A cable pulled by hand
+looks the same from the PC.
 
 Cost of step 5: the settings file on a car is dropped when the firmware's defaults change
 shape, so a car updated to this firmware gets its state settings back at their defaults.
