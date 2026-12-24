@@ -17,6 +17,7 @@ static bool     fsValid[ANIM_COUNT];
 static QgifInfo fsInfo[ANIM_COUNT];
 static uint32_t fsBytes[ANIM_COUNT];
 
+#define CUR_BOOT ANIM_COUNT               // `cur` while the startup screen plays: no slot has it
 static int      cur = -1;                // slot being played, -1 = text screen
 static bool     curFromFile;
 static File     curFile;
@@ -79,21 +80,27 @@ static void probeSlot(int i) {
   if (!fsValid[i]) fsBytes[i] = 0;
 }
 
+// Open a checked .qgif file as the current animation and load its delay table.
+static bool openFile(const char *path, const QgifInfo &info) {
+  closeCurFile();
+  curFile = LittleFS.open(path, "r");
+  if (!curFile) return false;
+  curInfo = info;
+  curFile.seek(curInfo.headerLen);
+  if (curFile.read((uint8_t *)delays, 2u * curInfo.frames) == 2u * curInfo.frames) {
+    curFromFile = true;
+    return true;
+  }
+  curFile.close();
+  return false;
+}
+
 // Open the best source for slot i and load its delay table. False = nothing playable.
 static bool openSlot(int i) {
   closeCurFile();
   if (fsValid[i]) {
     char path[24]; animSlotPath(i, path, sizeof path);
-    curFile = LittleFS.open(path, "r");
-    if (curFile) {
-      curInfo = fsInfo[i];
-      curFile.seek(curInfo.headerLen);
-      if (curFile.read((uint8_t *)delays, 2u * curInfo.frames) == 2u * curInfo.frames) {
-        curFromFile = true;
-        return true;
-      }
-      curFile.close();
-    }
+    if (openFile(path, fsInfo[i])) return true;
     fsValid[i] = false;                  // file went bad underneath us
   }
   if (pmValid[i]) { curFromFile = false; curInfo = pmInfo[i]; return true; }
@@ -182,23 +189,57 @@ bool animUploadLenOk(uint32_t len) {
   return len >= QGIF_HDR_MAX + 2 + DISP_FRAME_BYTES && len <= ANIM_MAX_BYTES;
 }
 
-bool animCommitTmp(int slot, uint32_t len, QgifInfo &info, char *err, size_t errLen) {
+// Check that ANIM_TMP_PATH is a `len`-byte .qgif of at most maxFrames, then rename it to path.
+static bool commitTmp(const char *path, uint16_t maxFrames, uint32_t len, QgifInfo &info,
+                      char *err, size_t errLen) {
   uint32_t size;
-  if (!validSlot(slot)) {
-    snprintf(err, errLen, "bad slot");
-  } else if (!qgifCheckFile(ANIM_TMP_PATH, info, size) || size != len) {
+  if (!qgifCheckFile(ANIM_TMP_PATH, info, size) || size != len) {
     snprintf(err, errLen, "not a %dx%d %s qgif", DISP_W, DISP_H, dispFormatName());
+  } else if (info.frames > maxFrames) {
+    snprintf(err, errLen, "%u frames, at most %u", info.frames, maxFrames);
   } else {
-    char path[24]; animSlotPath(slot, path, sizeof path);
     LittleFS.remove(path);
-    if (LittleFS.rename(ANIM_TMP_PATH, path)) {
-      animReload(slot);
-      return true;
-    }
+    if (LittleFS.rename(ANIM_TMP_PATH, path)) return true;
     snprintf(err, errLen, "rename failed");
   }
   LittleFS.remove(ANIM_TMP_PATH);
   return false;
+}
+
+bool animCommitTmp(int slot, uint32_t len, QgifInfo &info, char *err, size_t errLen) {
+  if (!validSlot(slot)) {
+    snprintf(err, errLen, "bad slot");
+    LittleFS.remove(ANIM_TMP_PATH);
+    return false;
+  }
+  char path[24]; animSlotPath(slot, path, sizeof path);
+  if (!commitTmp(path, QGIF_MAX_FRAMES, len, info, err, errLen)) return false;
+  animReload(slot);
+  return true;
+}
+
+bool animBootInfo(uint16_t &frames, uint32_t &bytes) {
+  QgifInfo info;
+  if (!qgifCheckFile(BOOT_ANIM_PATH, info, bytes)) return false;
+  frames = info.frames;
+  return true;
+}
+
+bool animShowBoot() {
+  QgifInfo info; uint32_t size;
+  if (!qgifCheckFile(BOOT_ANIM_PATH, info, size) || !openFile(BOOT_ANIM_PATH, info)) return false;
+  cur = CUR_BOOT; frame = 0; nextAt = millis();
+  animTick();                            // draw frame 0 now
+  return true;
+}
+
+void animBootRemove() {
+  if (cur == CUR_BOOT) { cur = -1; closeCurFile(); }   // the caller shows something else
+  LittleFS.remove(BOOT_ANIM_PATH);
+}
+
+bool animBootCommitTmp(uint32_t len, QgifInfo &info, char *err, size_t errLen) {
+  return commitTmp(BOOT_ANIM_PATH, BOOT_MAX_FRAMES, len, info, err, errLen);
 }
 
 bool animBuiltin(int slot, const uint8_t *&data, uint32_t &len) {

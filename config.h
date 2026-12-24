@@ -87,7 +87,7 @@
 #define CALIB_BLOCKS     (CALIB_MS / CALIB_BLOCK_MS)
 #define CALIB_AGREE_DPS  1.0f   // a block within this of the median on every axis agrees
 #define CALIB_MIN_AGREE  10     // ...and this many of the CALIB_BLOCKS must agree
-#define CALIB_UI         0      // 1 = show "CALIBRATING" on the OLED
+#define CALIB_UI         0      // 1 = show "CALIBRATING" on the OLED, over the startup screen
 
 // Stillness is judged by jitter (wobble around the mean), never the mean: a bad bias
 // moves the mean but not the jitter.
@@ -114,6 +114,8 @@
 #define ANIM_TMP_PATH   "/anim.tmp"     // upload target, renamed over the slot after validation
 #define QGIF_MAX_FRAMES 255             // the .qgif format limit; a file up to this plays
 #define ANIM_MAX_FRAMES 150             // upload limit: 4 slots + the tmp file fit the 896 KB LittleFS
+#define BOOT_ANIM_PATH  "/boot.qgif"    // the startup screen, pushed over USB (BOOT); none = blank panel
+#define BOOT_MAX_FRAMES 30              // ...small, so it fits beside four full slots and the tmp file
 #define ANIM_MAX_BYTES  (11UL + 2 * ANIM_MAX_FRAMES + (uint32_t)DISP_FRAME_BYTES * ANIM_MAX_FRAMES)
 #define SER_IO_TIMEOUT_MS 3000          // per-byte deadline during a transfer
 #define CMD_LINE_MAX      640           // longest command line accepted (CFG SET of every field)

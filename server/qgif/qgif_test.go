@@ -3,6 +3,9 @@ package qgif
 import (
 	"bytes"
 	"encoding/binary"
+	"image"
+	"image/color"
+	"image/draw"
 	"testing"
 )
 
@@ -123,5 +126,39 @@ func TestConvertAnimIdentity(t *testing.T) {
 		if !bytes.Equal(got.EncodeQGIF(), a.EncodeQGIF()) {
 			t.Fatalf("%s: not identical", tc.f)
 		}
+	}
+}
+
+// A still picture becomes one frame, and what is bright in it is lit on the panel.
+func TestSourceImageOneFrame(t *testing.T) {
+	img := image.NewRGBA(image.Rect(0, 0, 4, 2)) // transparent: lands on black
+	for y := 0; y < 2; y++ {
+		img.Set(0, y, color.White)
+		img.Set(1, y, color.White)
+	}
+	a := SourceImage(img, FmtMono1).Convert(128, 64, ConvOpts{Scale: "stretch"})
+	if len(a.Bitmaps) != 1 || len(a.Bitmaps[0]) != FmtMono1.FrameBytes(128, 64) || len(a.Delays) != 1 {
+		t.Fatalf("frames %d, bytes %d, delays %d", len(a.Bitmaps), len(a.Bitmaps[0]), len(a.Delays))
+	}
+	px := a.FrameRGBA(0)
+	if l, r := px.RGBAAt(10, 32), px.RGBAAt(118, 32); l.R < 128 || r.R > 128 {
+		t.Errorf("left %v should be lit, right %v dark", l, r)
+	}
+
+	// Black art on transparent would vanish on the black canvas: it comes out lit too.
+	for y := 0; y < 2; y++ {
+		img.Set(0, y, color.Black)
+		img.Set(1, y, color.Black)
+	}
+	px = SourceImage(img, FmtMono1).Convert(128, 64, ConvOpts{Scale: "stretch"}).FrameRGBA(0)
+	if l, r := px.RGBAAt(10, 32), px.RGBAAt(118, 32); l.R < 128 || r.R > 128 {
+		t.Errorf("black art: left %v should be lit, right %v dark", l, r)
+	}
+
+	// A picture with no transparency is left as it is: a black one stays dark.
+	draw.Draw(img, img.Bounds(), image.NewUniform(color.Black), image.Point{}, draw.Src)
+	px = SourceImage(img, FmtMono1).Convert(128, 64, ConvOpts{Scale: "stretch"}).FrameRGBA(0)
+	if l := px.RGBAAt(10, 32); l.R > 128 {
+		t.Errorf("opaque black: %v should stay dark", l)
 	}
 }

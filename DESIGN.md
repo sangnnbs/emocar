@@ -88,7 +88,11 @@ A gyro that answers on I²C but delivers no samples (a wedged chip does the one 
 other) fails calibration and is re-initialised.
 
 `CALIB_UI 0` (2026-09-26, MVP): the panel shows nothing until the face appears instead of
-showing `CALIBRATING`. The `emocar` splash with the pin numbers was dropped for production
+showing `CALIBRATING`. A startup screen (feature G, 2026-12-24) fills that gap when the dev
+has pushed one: `/boot.qgif`, at most 30 frames, sent over USB by the Go server (`BOOT`),
+looping from display-up until the face. The calibration sampling loop ticks it, so a draw
+(about 33 ms on the gyro's bus) takes samples out of a block; on the desk car the bias and
+the 15/15 agreeing blocks were the same with a logo, a spinner and no startup screen. The `emocar` splash with the pin numbers was dropped for production
 on 2026-10-10. `GYRO ERROR` screens are unaffected — those say something is broken,
 not that the car is busy.
 

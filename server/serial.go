@@ -11,6 +11,10 @@
 //	PUT <n> <len>  -> READY <chunk>, then one chunk at a time, each answered
 //	                  ACK <got> when it is on flash, and OK <bytes> at the end
 //	CFG [SET NAME=v ... | RESET] -> OK {"cur":{...},"def":{...}} (config.go)
+//	BOOT           -> OK <frames> <bytes>, the startup screen (0 0 = none)
+//	BOOT <len>     -> as PUT, into the startup screen
+//	BOOT GET       -> as GET, the startup screen
+//	BOOT DEL       -> OK
 package main
 
 import (
@@ -95,9 +99,10 @@ func (l *carLink) open() error {
 		return fmt.Errorf("%s: %w", path, err)
 	}
 	// Both lines stay low: the C3 reads DTR/RTS as esptool's reset sequence, so
-	// asserting them reboots the car the moment the server connects.
-	port.SetDTR(false)
+	// asserting them reboots the car the moment the server connects. RTS goes first:
+	// DTR low with RTS still high is that sequence's reset.
 	port.SetRTS(false)
+	port.SetDTR(false)
 	port.SetReadTimeout(readPoll)
 	l.port, l.path, l.buf = port, path, nil
 	log.Printf("car: opened %s", path)
@@ -259,10 +264,15 @@ func (l *carLink) Config(args string) (json.RawMessage, error) {
 	return out, err
 }
 
-func (l *carLink) Get(slot int) ([]byte, error) {
+func (l *carLink) Get(slot int) ([]byte, error) { return l.get(fmt.Sprintf("GET %d", slot)) }
+
+func (l *carLink) GetBoot() ([]byte, error) { return l.get("BOOT GET") }
+
+// get sends a command the car answers with OK <len> and <len> raw bytes.
+func (l *carLink) get(cmd string) ([]byte, error) {
 	var out []byte
 	err := l.do(func() error {
-		if err := l.send(fmt.Sprintf("GET %d", slot)); err != nil {
+		if err := l.send(cmd); err != nil {
 			return err
 		}
 		deadline := time.Now().Add(replyTimeout)
@@ -280,9 +290,52 @@ func (l *carLink) Get(slot int) ([]byte, error) {
 	return out, err
 }
 
-func (l *carLink) Put(slot int, blob []byte) error {
+func (l *carLink) Put(slot int, blob []byte) error { return l.put(fmt.Sprintf("PUT %d", slot), blob) }
+
+// The startup screen: what the car plays from power-on until its face.
+func (l *carLink) PutBoot(blob []byte) error { return l.put("BOOT", blob) }
+
+func (l *carLink) DelBoot() error {
+	_, err := l.ask("BOOT DEL")
+	return err
+}
+
+// Boot reports the startup screen on the car; 0 frames = none.
+func (l *carLink) Boot() (frames, size int, err error) {
+	rest, err := l.ask("BOOT")
+	if err == nil {
+		if _, err = fmt.Sscanf(rest, "%d %d", &frames, &size); err != nil {
+			err = fmt.Errorf("bad BOOT reply: %.30q", rest)
+		}
+	}
+	return
+}
+
+// ask sends a command the car answers at once with OK, and returns the rest of that line.
+func (l *carLink) ask(cmd string) (string, error) {
+	var rest string
+	var refused carError
+	err := l.do(func() error {
+		if err := l.send(cmd); err != nil {
+			return err
+		}
+		var err error
+		_, rest, err = l.reply(time.Now().Add(replyTimeout))
+		if errors.As(err, &refused) {
+			return nil // the car said no (an older firmware has no BOOT): keep the port
+		}
+		return err
+	})
+	if err == nil && refused != "" {
+		err = refused
+	}
+	return rest, err
+}
+
+// put sends "<cmd> <len>" and then the blob, one acknowledged chunk at a time.
+func (l *carLink) put(cmd string, blob []byte) error {
 	return l.do(func() error {
-		if err := l.send(fmt.Sprintf("PUT %d %d", slot, len(blob))); err != nil {
+		if err := l.send(fmt.Sprintf("%s %d", cmd, len(blob))); err != nil {
 			return err
 		}
 		verb, rest, err := l.reply(time.Now().Add(replyTimeout))
