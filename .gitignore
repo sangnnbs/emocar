@@ -19,3 +19,6 @@ gifs/
 test/motion_test
 test/touch_test
 
+
+# screen mock-ups, previews only
+mocks/
