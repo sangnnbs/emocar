@@ -47,6 +47,33 @@ The player never blocks: a frame is drawn when its delay elapses, and the gyro F
 = 160 ms at 200 Hz) rides out the ~25 ms an SH1106 frame takes on the bus. A state change
 restarts the new animation at frame 0 immediately.
 
+## Picture screens
+
+Seven moments show a picture where the car used to print words (`enum Screen` in anim.h):
+the hold cue for WiFi on and for WiFi off, WiFi on, WiFi off, the setup hotspot, a GIF
+arriving, and firmware accepted. PLANS.md — H has the table.
+
+- **The picture is `/scr<N>.qgif` when one was pushed, else the built-in** from
+  `screen_data.h` (PROGMEM, drawn by `mkscreens.py`: a still each, a four-frame loop for
+  the two hold cues). So a car that was
+  only updated shows pictures, and removing a pushed one goes back to the built-in.
+- **Pushed over USB only**, with `SCREEN <n>` (cmd.h), from a card on the Go server's page.
+  It is the startup screen's path with an index: same temp file, same checks. `SCREEN <n>
+  GET` sends the built-in when nothing was pushed, so the page shows what the car shows.
+- **At most 7 frames** (`SCREEN_MAX_FRAMES`): two 4 KB flash blocks each, so seven of them
+  fit beside four full faces, the upload's temp file and the startup screen. Counted, not
+  yet measured on a full car.
+- **Same player, same timing**: a screen stays for `WIFI_IP_SHOW_MS` like the text it
+  replaced, then the face returns. While a GIF is arriving the loop is blocked, so that
+  screen stays on its first frame.
+- **The hold cue is a picture only when the hold switches the WiFi.** It loops while the
+  pad stays held: the sign builds up when letting go switches the WiFi on, and empties when
+  it switches it off. A still would be the same picture as the WiFi on / off screen that
+  follows, so the motion is what says "not yet". With the hold set to another action on
+  `/configs`, the `HOLD` text stays, since it names the action.
+- Index order is append-only, like the states: a pushed file keeps its meaning by number.
+  anim.h, `mkscreens.py`, the server's `numScreens` and the page's `SCREENS` list share it.
+
 ## Boot, serial and debug log
 
 Boot sequence on the OLED: blank → `CALIBRATING keep still`
@@ -175,7 +202,7 @@ gestures are tens of milliseconds and longer, and the loop comes round every few
 | tap | one touch released within `TOUCH_TAP_MAX_MS` (800 ms) | once `TOUCH_TAP_GAP_MS` (500 ms) has passed with no second tap | nothing |
 | double tap | two taps, the second begun within the gap | once the gap has passed with no third tap | nothing |
 | triple tap | three taps | at the third release | name, address and firmware on the OLED for 5 s |
-| hold ready | still touched at `TOUCH_HOLD_MS` (3 s) | at that moment | the OLED says `HOLD`, what letting go does and what holding on does |
+| hold ready | still touched at `TOUCH_HOLD_MS` (3 s) | at that moment | the OLED shows what letting go does: a WiFi sign building up arc by arc, or emptying, in a loop. A hold set to another action shows `HOLD` and names it |
 | hold | released between the hold time and `TOUCH_LONG_MS` (8 s) | at the release | WiFi on / off |
 | long hold | still touched at `TOUCH_LONG_MS` | at that moment, once | forget the saved WiFi, open the setup hotspot |
 
@@ -184,7 +211,7 @@ gestures are tens of milliseconds and longer, and the loop comes round every few
   actions are nothing, show name and address, WiFi on/off, forget the WiFi (`TouchAction`).
   Not on the Page: it is a developer's choice, not an owner's.
 - **A hold is reported at the release**, not at 3 s: a finger on its way to a long hold
-  (forget the WiFi) must not do the hold's action (WiFi on/off) first. The `HOLD` screen at
+  (forget the WiFi) must not do the hold's action (WiFi on/off) first. The hold screen at
   3 s is how the owner knows when to let go; it replaces the LED the plan had, because the
   board's LED is on SDA.
 - A touch longer than a tap and shorter than a hold is a hold given up: nothing happens,
