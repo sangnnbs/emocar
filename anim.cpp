@@ -250,8 +250,6 @@ bool animBuiltin(int slot, const uint8_t *&data, uint32_t &len) {
   return true;
 }
 
-// ---- picture screens --------------------------------------------------------------------
-
 static_assert(sizeof SCREENS / sizeof SCREENS[0] == SCREEN_COUNT, "screen_data.h and enum Screen disagree");
 
 static bool validScreen(int s) { return s >= 0 && s < SCREEN_COUNT; }

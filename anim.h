@@ -34,15 +34,16 @@ bool animBuiltin(int slot, const uint8_t *&data, uint32_t &len); // the slot's P
 
 // A moment the car marks with a picture instead of words: SCREEN_PATH_FMT when the Go server
 // pushed one (SCREEN in cmd.h), else the built-in from screen_data.h. Append-only: a pushed
-// file keeps its meaning by index, and utils/tools/mkscreens.go and the server list these in this order.
+// file keeps its meaning by index, and utils/tools/mkscreens.go and the server list these
+// in this order.
 enum Screen : uint8_t {
   SCR_HOLD_ON,     // the pad held to TOUCH_HOLD_MS: letting go switches the WiFi on
   SCR_HOLD_OFF,    // ...switches it off
-  SCR_WIFI_ON,     // the WiFi came on and is joining
+  SCR_WIFI_ON,
   SCR_WIFI_OFF,
-  SCR_SETUP,       // the setup hotspot is open: scan the sticker
-  SCR_RECEIVING,   // a GIF is arriving
-  SCR_UPDATED,     // new firmware accepted, restarting
+  SCR_SETUP,
+  SCR_RECEIVING,
+  SCR_UPDATED,
   SCREEN_COUNT
 };
 void animScreen(Screen s);                                  // plays until the next animShow() or animMessage()
