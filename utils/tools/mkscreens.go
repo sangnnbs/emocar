@@ -1,5 +1,6 @@
 // mkscreens.go — build screen_data.h in the sketch folder: the built-in picture for each
-// Screen in anim.h, in that order, from the PNGs in utils/tools/screens/.
+// Screen in anim.h, in that order, from the PNGs in screens/. That folder is local only
+// (.gitignore): screen_data.h is what the repo carries, so the firmware builds without it.
 //
 //	go run utils/tools/mkscreens.go        (from the sketch folder)
 //
@@ -19,7 +20,7 @@ import (
 
 const (
 	w, h = 128, 64
-	dir  = "utils/tools/screens"
+	dir  = "screens"
 	out  = "screen_data.h"
 )
 

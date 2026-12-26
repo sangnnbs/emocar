@@ -22,3 +22,7 @@ test/touch_test
 
 # screen mock-ups, previews only
 mocks/
+
+# the built-in picture screens as PNGs, local only: utils/tools/mkscreens.go packs them
+# into screen_data.h, which stays committed
+/screens/

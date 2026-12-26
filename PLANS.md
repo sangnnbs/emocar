@@ -316,7 +316,7 @@ as with the startup screen. No Page change. How it works: DESIGN.md — Picture 
 | Receiving a GIF | a face arrives, USB or WiFi | `UPDATING` / `receiving anim` / the state |
 | Updated | new firmware accepted | `UPDATED` / `restarting` |
 
-1. [x] The seven pictures (`utils/tools/screens/*.png` → `utils/tools/mkscreens.go` → `screen_data.h`) shown at those moments
+1. [x] The seven pictures (`screens/*.png`, local only → `utils/tools/mkscreens.go` → `screen_data.h`) shown at those moments
 2. [x] `SCREEN <n>` over USB and a card per screen on the Go server's page: Replace, reset
 3. [ ] On the car: each of the seven shows at its moment; one replaced from the page shows
    instead; reset brings the built-in back
