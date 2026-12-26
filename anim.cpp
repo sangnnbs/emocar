@@ -7,6 +7,7 @@
 #include "display.h"
 #include "anim.h"
 #include "anim_data.h"
+#include "screen_data.h"
 
 #define DEFAULT_FRAME_MS 100
 
@@ -18,8 +19,10 @@ static QgifInfo fsInfo[ANIM_COUNT];
 static uint32_t fsBytes[ANIM_COUNT];
 
 #define CUR_BOOT ANIM_COUNT               // `cur` while the startup screen plays: no slot has it
+#define CUR_SCREEN (ANIM_COUNT + 1)       // ...and while picture screen s plays: CUR_SCREEN + s
 static int      cur = -1;                // slot being played, -1 = text screen
 static bool     curFromFile;
+static const uint8_t *curData;          // the PROGMEM .qgif playing when !curFromFile
 static File     curFile;
 static QgifInfo curInfo;
 static uint16_t delays[QGIF_MAX_FRAMES]; // delay table of the current file animation
@@ -102,7 +105,7 @@ static bool openSlot(int i) {
     if (openFile(path, fsInfo[i])) return true;
     fsValid[i] = false;                  // file went bad underneath us
   }
-  if (pmValid[i]) { curFromFile = false; curInfo = pmInfo[i]; return true; }
+  if (pmValid[i]) { curFromFile = false; curInfo = pmInfo[i]; curData = ANIM[i].data; return true; }
   return false;
 }
 
@@ -112,7 +115,7 @@ static void drawFrame(uint16_t i) {
     curFile.seek(off);
     if (curFile.read(frameBuf, DISP_FRAME_BYTES) != DISP_FRAME_BYTES) return;
   } else {
-    memcpy_P(frameBuf, ANIM[cur].data + off, DISP_FRAME_BYTES);
+    memcpy_P(frameBuf, curData + off, DISP_FRAME_BYTES);
   }
   displayFrame(frameBuf);
 }
@@ -123,7 +126,7 @@ static uint16_t frameDelay(uint16_t i) {
     ms = delays[i];
   } else {
     uint8_t d[2];
-    memcpy_P(d, ANIM[cur].data + curInfo.headerLen + 2u * i, 2);
+    memcpy_P(d, curData + curInfo.headerLen + 2u * i, 2);
     ms = rd16(d);
   }
   if (ms == 0) ms = DEFAULT_FRAME_MS;
@@ -245,4 +248,61 @@ bool animBuiltin(int slot, const uint8_t *&data, uint32_t &len) {
   if (!validSlot(slot) || !pmValid[slot]) return false;
   data = ANIM[slot].data; len = ANIM[slot].len;
   return true;
+}
+
+static_assert(sizeof SCREENS / sizeof SCREENS[0] == SCREEN_COUNT, "screen_data.h and enum Screen disagree");
+
+static bool validScreen(int s) { return s >= 0 && s < SCREEN_COUNT; }
+
+void animScreenPath(int s, char *buf, size_t n) { snprintf(buf, n, SCREEN_PATH_FMT, s); }
+
+// Stop playing screen s, so its file can be replaced or removed. The caller shows something else.
+static void releaseScreen(int s) {
+  if (cur == CUR_SCREEN + s) { cur = -1; closeCurFile(); }
+}
+
+void animScreen(Screen s) {
+  char path[24]; animScreenPath(s, path, sizeof path);
+  QgifInfo info; uint32_t size;
+  cur = -1;
+  if (!qgifCheckFile(path, info, size) || !openFile(path, info)) {
+    closeCurFile();
+    if (!qgifParsePm(SCREENS[s], curInfo)) return;
+    curFromFile = false; curData = SCREENS[s].data;
+  }
+  cur = CUR_SCREEN + s; frame = 0; nextAt = millis();
+  animTick();
+}
+
+bool animScreenInfo(int s, uint16_t &frames, uint32_t &bytes) {
+  if (!validScreen(s)) return false;
+  char path[24]; animScreenPath(s, path, sizeof path);
+  QgifInfo info;
+  if (!qgifCheckFile(path, info, bytes)) return false;
+  frames = info.frames;
+  return true;
+}
+
+bool animScreenBuiltin(int s, const uint8_t *&data, uint32_t &len) {
+  if (!validScreen(s)) return false;
+  data = SCREENS[s].data; len = SCREENS[s].len;
+  return true;
+}
+
+void animScreenRemove(int s) {
+  if (!validScreen(s)) return;
+  releaseScreen(s);
+  char path[24]; animScreenPath(s, path, sizeof path);
+  LittleFS.remove(path);
+}
+
+bool animScreenCommitTmp(int s, uint32_t len, QgifInfo &info, char *err, size_t errLen) {
+  if (!validScreen(s)) {
+    snprintf(err, errLen, "bad screen");
+    LittleFS.remove(ANIM_TMP_PATH);
+    return false;
+  }
+  releaseScreen(s);
+  char path[24]; animScreenPath(s, path, sizeof path);
+  return commitTmp(path, SCREEN_MAX_FRAMES, len, info, err, errLen);
 }

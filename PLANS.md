@@ -30,7 +30,7 @@ live in git history (`26690b1:PLANS.md`).
 | The Page over WiFi | Chrome | Chrome | no — Chrome on iOS is WebKit |
 
 First setup can't happen on the Page: a device on the car's hotspot has no internet. The
-car's IP shows on the setup page's Done screen and on the OLED.
+car's IP shows on the setup page's Done screen, and on the OLED after a triple tap.
 
 ## Design
 
@@ -300,6 +300,61 @@ change.
 **Done:** a logo and a spinner pushed from the Go server play from power-on;
 Remove returns to the built-in screen; the Page is unchanged.
 
+### H. Picture screens — release v0.4.2
+
+**Needs:** D, G. Seven moments the car described in words now show a picture. The
+pictures are built into the firmware; the dev replaces one from the Go server over USB,
+as with the startup screen. No Page change. How it works: DESIGN.md — Picture screens.
+
+| Screen | Shown | Was |
+|---|---|---|
+| Hold: WiFi on | the pad held 3 s with WiFi off: the sign builds up, looping | `HOLD` / `let go: WiFi on` |
+| Hold: WiFi off | the pad held 3 s with WiFi on: the sign empties, looping | `HOLD` / `let go: WiFi off` |
+| WiFi on | joining: WiFi switched on, or a WiFi picked on the setup page | `WIFI ON` or `WIFI` / `joining` / the WiFi's name |
+| WiFi off | WiFi switched off | `WIFI OFF` / the car's name |
+| Setup | the setup hotspot opens | `SCAN QR` / the car's name |
+| Receiving a GIF | a face arrives, USB or WiFi | `UPDATING` / `receiving anim` / the state |
+| Updated | new firmware accepted | `UPDATED` / `restarting` |
+
+1. [x] The seven pictures (`screens/*.png`, local only → `utils/tools/mkscreens.go` → `screen_data.h`) shown at those moments
+2. [x] `SCREEN <n>` over USB and a card per screen on the Go server's page: Replace, reset
+3. [ ] On the car: each of the seven shows at its moment; one replaced from the page shows
+   instead; reset brings the built-in back
+4. [ ] Flash room: four 150-frame faces, a 30-frame startup screen and seven 7-frame
+   screens on the car, then one more 150-frame upload → it still arrives
+
+**Done:** the seven pictures show on a car that was only updated, and one replaced from
+the Go server survives a restart.
+
+Decided 2026-12-26: the pictures are the default, not text until one is pushed; a hold set
+on `/configs` to anything but WiFi on/off keeps the `HOLD` text; and this ships in `v0.4.2`
+with F, G and D, so F's steps 4–6 wait for step 3 here.
+
+Still text, because the words change or have to be read: the triple-tap info, the firmware
+percentage, `UPDATE FAILED`, `GYRO ERROR`, and `SCAN QR` / `join failed` during setup from
+the phone. Removed 2026-12-26: the `WIFI` + address screen once joined, in every case. The
+WiFi on picture already says the radio came on, the setup page shows the address, and a
+triple tap shows it on the car. Lost with the words: the car's
+name on the WiFi off and setup screens (a triple tap shows it), the note `WiFi forgotten`,
+and which face is being received.
+
+Steps 1 and 2 build (1,296,833 B, 82% of the slot) and pass the server's tests, 2026-12-26.
+
+On the car `emocar-5674`, 2026-12-26, desk build, through the server's routes over USB:
+
+- All seven report no pushed file and the car sends its built-in for each; the setup one,
+  rendered by the server, is the QR code, arrow and phone.
+- A 22-frame GIF for a screen is refused by the car: `22 frames, at most 7`.
+- A still pushed to screen 3 (WiFi off) reads back as 1 frame, 1037 B, is still there
+  after a restart, and reset returns the screen to the built-in.
+- The faces and the 8-frame startup screen are still on the car.
+- Two more builds the same day start and answer: the joined text removed and the WiFi
+  picture while joining from the setup page; then the hold cues as four-frame loops, which
+  the car sends back as 4 frames each. Their screens were not looked at.
+
+Not yet: anyone looking at the OLED (step 3: the seven at their moments, a replaced one
+shown), the cards clicked in a browser, the full flash (step 4).
+
 ### D. Touch pad
 
 **Needs:** A. Hardware: TTP223 module (pads A/B open = momentary, active-high) on GPIO3.
@@ -308,7 +363,7 @@ Gestures and why they work this way: DESIGN.md — Touch pad.
 | Gesture | Does, by default |
 |---|---|
 | Triple tap | shows name, address, firmware for 5 s |
-| Hold 3 s, let go at `HOLD` | WiFi on / off |
+| Hold 3 s, let go at the WiFi sign (H) | WiFi on / off |
 | Keep holding to 8 s | forgets the saved WiFi, opens the setup hotspot |
 | Tap, double tap | nothing |
 

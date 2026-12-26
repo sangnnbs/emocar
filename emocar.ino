@@ -65,6 +65,7 @@ static void doAction(uint32_t a) {
 
 static void holdCue() {
   if (cfg.touchHoldDo == DO_NOTHING) return;
+  if (cfg.touchHoldDo == DO_WIFI) { netShowScreen(netIsOn() ? SCR_HOLD_OFF : SCR_HOLD_ON); return; }
   char l2[24], l3[24] = "";
   snprintf(l2, sizeof l2, "let go: %s", actionWord(cfg.touchHoldDo));
   if (cfg.touchLongDo != DO_NOTHING) snprintf(l3, sizeof l3, "keep on: %s", actionWord(cfg.touchLongDo));

@@ -33,11 +33,16 @@ static Join join = J_IDLE;
 static String trySsid, tryPass;
 static const char *failWhy = "";
 static uint32_t joinStart, doneAt, forgetAt, rebootAt;
-static bool online, stationSeen;
+static bool stationSeen;
 static uint32_t msgShownAt;
 
 static void showMsg(const char *l1, const char *l2, const char *l3, uint32_t now) {
   animMessage(l1, l2, l3);
+  msgShownAt = now | 1;
+}
+
+static void showScreen(Screen s, uint32_t now) {
+  animScreen(s);
   msgShownAt = now | 1;
 }
 
@@ -86,7 +91,7 @@ static void handleSave() {
   join = J_TRYING;
   joinStart = millis();
   sendJson("{\"ok\":true}");
-  showMsg("WIFI", "joining", ssid.c_str(), joinStart);
+  showScreen(SCR_WIFI_ON, joinStart);
   WiFi.begin(ssid.c_str(), pass.c_str());
 }
 
@@ -193,7 +198,7 @@ static void animBody() {
     int slot = animSlotArg();
     if (slot < 0) { snprintf(upErr, sizeof upErr, "bad slot"); return; }
     if (!animUploadLenOk(server.clientContentLength())) { snprintf(upErr, sizeof upErr, "bad length"); return; }
-    animMessage("UPDATING", "receiving anim", carStateName((CarState)slot));
+    animScreen(SCR_RECEIVING);
     LittleFS.remove(ANIM_TMP_PATH);
     upFile = LittleFS.open(ANIM_TMP_PATH, "w");
     if (!upFile) snprintf(upErr, sizeof upErr, "open tmp failed");
@@ -278,7 +283,7 @@ static void updatePost() {
     server.send(upForbidden ? 403 : 400, "text/plain", upErr);
     return;
   }
-  animMessage("UPDATED", "restarting", "");
+  animScreen(SCR_UPDATED);
   rebootAt = millis() | 1;
   sendJson("{\"ok\":true}");
 }
@@ -336,7 +341,7 @@ bool netSetName(const char *name, char *err, size_t n) {
   return true;
 }
 
-static void startSetup(const char *note = "") {
+static void startSetup() {
   WiFi.mode(WIFI_AP_STA);
   WiFi.softAP(host, WIFI_AP_PASS);
   const IPAddress ap(192, 168, 4, 1);
@@ -347,7 +352,7 @@ static void startSetup(const char *note = "") {
   WiFi.scanNetworks(true);
 
   mode = SETUP;
-  showMsg("SCAN QR", host, note, millis());
+  showScreen(SCR_SETUP, millis());
 }
 
 // ---- the radio, on and off --------------------------------------------------------------
@@ -369,7 +374,7 @@ static bool onAtBoot() {
          st == ESP_OTA_IMG_PENDING_VERIFY;
 }
 
-static void radioOn(const char *note = "") {
+static void radioOn() {
   WiFi.setHostname(host);
   String ssid, pass;
   if (loadSaved(ssid, pass)) {
@@ -377,9 +382,9 @@ static void radioOn(const char *note = "") {
     WiFi.begin(ssid.c_str(), pass.c_str());
     joinStart = millis();
     mode = JOINING;
-    showMsg("WIFI ON", "joining", ssid.c_str(), joinStart);
+    showScreen(SCR_WIFI_ON, joinStart);
   } else {
-    startSetup(note);
+    startSetup();
   }
   MDNS.begin(host);
   server.begin();
@@ -397,7 +402,7 @@ static void radioOff() {
   WiFi.mode(WIFI_OFF);
   mode = OFF;
   join = J_IDLE;
-  online = stationSeen = false;
+  stationSeen = false;
   forgetAt = 0;
   tryPass = "";
   keepOn = 0;
@@ -413,7 +418,7 @@ bool netSetOn(bool on) {
   if (netBusy()) return false;
   if (on == (mode != OFF)) return true;
   if (on) radioOn();
-  else { radioOff(); showMsg("WIFI OFF", host, "", millis()); }
+  else { radioOff(); showScreen(SCR_WIFI_OFF, millis()); }
   return true;
 }
 
@@ -424,11 +429,12 @@ bool netForget() {
   p.clear();
   p.end();
   if (mode != OFF) radioOff();
-  radioOn("WiFi forgotten");
+  radioOn();
   return true;
 }
 
 void netShowMsg(const char *l1, const char *l2, const char *l3) { showMsg(l1, l2, l3, millis()); }
+void netShowScreen(Screen s) { showScreen(s, millis()); }
 
 void netShowInfo() {
   if (netBusy()) return;
@@ -521,17 +527,12 @@ static void tickSetup(uint32_t now) {
 static void tickOnline(uint32_t now) {
   if (forgetAt && now - forgetAt > WIFI_FORGET_MS) {
     forgetAt = 0;
-    online = stationSeen = false;
+    stationSeen = false;
     join = J_IDLE;
     WiFi.setAutoReconnect(false);
     WiFi.disconnect();
     startSetup();
-    return;
   }
-  bool up = WiFi.status() == WL_CONNECTED;
-  if (up == online) return;
-  online = up;
-  if (up) showMsg("WIFI", WiFi.localIP().toString().c_str(), host, now);
 }
 
 void netTick(uint32_t now) {

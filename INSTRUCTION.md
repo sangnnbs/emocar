@@ -34,7 +34,7 @@ in the first seconds; a car held in the hand waits until you put it down.
 ## 1. Put the car on your WiFi
 
 Do this once per WiFi. A car with no WiFi it can join opens its own setup hotspot: the
-screen shows `SCAN QR` and the car's name for 5 seconds, then the face comes back. The
+screen shows a QR code, an arrow and a phone for 5 seconds, then the face comes back. The
 hotspot stays open until the setup is done.
 
 1. **Scan the QR sticker** with the phone's camera and join the WiFi it offers. That is the
@@ -45,8 +45,8 @@ hotspot stays open until the setup is done.
    - The phone may say this WiFi has no internet: stay connected.
 3. Tap your home WiFi in the list, type its password, press **Connect**. It takes up to
    15 seconds.
-4. The page says **Done!** and shows the car's IP (e.g. `192.168.1.22`). The car's screen
-   shows the same IP for 5 seconds.
+4. The page says **Done!** and shows the car's IP (e.g. `192.168.1.22`). Tap the
+   touch pad three times to see it on the car's screen.
 5. The hotspot closes a few seconds later and the phone goes back to your own WiFi. Then
    press **Open the emocar Page**: it opens the Page already pointed at your car.
 
@@ -123,14 +123,14 @@ their defaults.
 The car remembers **one** WiFi. To use it somewhere else:
 
 1. **Switch the car on at the new place** (off and on again if it was already running).
-2. It looks for the old WiFi for 15 seconds, then the screen shows `SCAN QR` and the setup
-   hotspot opens.
+2. It looks for the old WiFi for 15 seconds, then the screen shows the QR picture and the
+   setup hotspot opens.
 3. Set it up as in [step 1](#1-put-the-car-on-your-wifi) with the new WiFi.
 
 The new WiFi replaces the old one, so back at the first place you do the setup again.
 
 - A car that stays switched on while it travels keeps looking for the old WiFi and never
-  shows `SCAN QR`. Switch it off and on.
+  shows the QR picture. Switch it off and on.
 - To skip the 15 second wait, press **Forget WiFi** on the Page before you leave. The car
   opens its setup hotspot right away, and at every switch-on until it is set up again.
 - Changed your WiFi password, or got a new router? The same steps apply.
@@ -141,12 +141,13 @@ A message stays for about 5 seconds, then the face comes back.
 
 | Screen | Meaning |
 |---|---|
-| `SCAN QR` + name | setup hotspot is open: do [step 1](#1-put-the-car-on-your-wifi) |
+| a QR code, an arrow, a phone | setup hotspot is open: do [step 1](#1-put-the-car-on-your-wifi) |
 | `SCAN QR` + `join failed` | the WiFi you picked didn't work; the setup page says why |
-| `WIFI` `joining` + name | joining the WiFi you just picked |
-| `WIFI` + IP + name | on your WiFi; this is the address for the Page |
-| `UPDATING` | receiving a face or firmware: don't switch off |
-| `UPDATED` `restarting` | firmware received, the car restarts |
+| an arrow into a tray | receiving a face: don't switch off |
+| `UPDATING` `firmware` + percent | receiving firmware: don't switch off |
+| a tick inside a round arrow | firmware received, the car restarts |
+| a WiFi sign | the car is joining a WiFi: the saved one, or the one you just picked |
+| a crossed-out WiFi sign | WiFi was switched off |
 | `UPDATE FAILED` | firmware was refused; the car keeps its version. Try again |
 | `GYRO ERROR` | the motion sensor doesn't answer: a hardware fault, the car needs repair |
 
@@ -196,15 +197,15 @@ fails.
   suspected of making the car miss the WiFi.
 
 **I changed my WiFi password, or got a new router.**
-The car can't join any more. Switch it off and on, wait 15 seconds for `SCAN QR`, and set
+The car can't join any more. Switch it off and on, wait 15 seconds for the QR picture, and set
 it up again.
 
 **The router was restarted, or the car went out of range and came back.**
 Nothing to do: a running car rejoins its WiFi by itself. The IP may be a new one.
 
 **I lost the QR sticker.**
-You don't need it. Join the WiFi named like the car (the screen shows the name under
-`SCAN QR`), password `emocar-setup`, and open `http://192.168.4.1`. The password and the
+You don't need it. Join the WiFi named like the car (tap the touch pad three times and the
+screen shows the name), password `emocar-setup`, and open `http://192.168.4.1`. The password and the
 address are the same for every car.
 
 **Does the car need the internet?**
