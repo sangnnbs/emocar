@@ -294,9 +294,31 @@ func handleCarPreview(w http.ResponseWriter, r *http.Request) {
 	writeCarPreview(w, data, err)
 }
 
-// GET /api/boot/preview — the startup screen on the car, rendered for the browser.
+// numScreens must match enum Screen in the firmware's anim.h; the page names them.
+const numScreens = 7
+
+// extraCmd is the car's word for what a request works on: "BOOT" under /api/boot,
+// "SCREEN <n>" under /api/screen?n=<n>.
+func extraCmd(r *http.Request) (string, error) {
+	if !strings.HasPrefix(r.URL.Path, "/api/screen") {
+		return "BOOT", nil
+	}
+	n, err := strconv.Atoi(r.URL.Query().Get("n"))
+	if err != nil || n < 0 || n >= numScreens {
+		return "", errors.New("bad screen")
+	}
+	return fmt.Sprintf("SCREEN %d", n), nil
+}
+
+// GET /api/boot/preview, /api/screen/preview?n= — what the car holds, rendered for the
+// browser. A picture screen nobody replaced comes back as the car's built-in.
 func handleBootPreview(w http.ResponseWriter, r *http.Request) {
-	data, err := car.GetBoot()
+	what, err := extraCmd(r)
+	if err != nil {
+		jsonErr(w, 404, err.Error())
+		return
+	}
+	data, err := car.GetExtra(what)
 	writeCarPreview(w, data, err)
 }
 
@@ -362,10 +384,18 @@ func (req convReq) anim() (a *qgif.Anim, code int, err error) {
 //	GET            -> {"frames":n,"bytes":n}, 0 = none
 //	POST convReq   -> converts and sends it, answers like /api/assign
 //	DELETE         -> removes it: the panel stays blank until the face
+//
+// /api/screen?n=<n> — the same three for picture screen n (SCREEN_MAX_FRAMES). 0 frames =
+// the car's built-in picture, and DELETE goes back to it.
 func handleBoot(w http.ResponseWriter, r *http.Request) {
+	what, err := extraCmd(r)
+	if err != nil {
+		jsonErr(w, 404, err.Error())
+		return
+	}
 	switch r.Method {
 	case http.MethodGet:
-		frames, size, err := car.Boot()
+		frames, size, err := car.Extra(what)
 		if err != nil {
 			jsonErr(w, 502, err.Error())
 			return
@@ -383,14 +413,14 @@ func handleBoot(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		blob := a.EncodeQGIF()
-		if err := car.PutBoot(blob); err != nil {
+		if err := car.PutExtra(what, blob); err != nil {
 			jsonErr(w, 502, err.Error())
 			return
 		}
-		log.Printf("startup screen: %s (%d frames, %d bytes)", req.Name, len(a.Bitmaps), len(blob))
+		log.Printf("%s: %s (%d frames, %d bytes)", what, req.Name, len(a.Bitmaps), len(blob))
 		writeJSON(w, map[string]any{"ok": true, "frames": len(a.Bitmaps), "bytes": len(blob)})
 	case http.MethodDelete:
-		if err := car.DelBoot(); err != nil {
+		if err := car.DelExtra(what); err != nil {
 			jsonErr(w, 502, err.Error())
 			return
 		}
@@ -541,6 +571,8 @@ func main() {
 	http.HandleFunc("/api/assign", handleAssign)
 	http.HandleFunc("/api/boot", handleBoot)
 	http.HandleFunc("/api/boot/preview", handleBootPreview)
+	http.HandleFunc("/api/screen", handleBoot)
+	http.HandleFunc("/api/screen/preview", handleBootPreview)
 	http.HandleFunc("/api/assignments", handleAssignments)
 	http.HandleFunc("/api/upload", handleUpload)
 	if *app != "" {

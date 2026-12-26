@@ -15,6 +15,8 @@
 //	BOOT <len>     -> as PUT, into the startup screen
 //	BOOT GET       -> as GET, the startup screen
 //	BOOT DEL       -> OK
+//	SCREEN <n> ... -> the same four for picture screen n; none = the car's built-in,
+//	                  which GET then sends
 package main
 
 import (
@@ -266,7 +268,9 @@ func (l *carLink) Config(args string) (json.RawMessage, error) {
 
 func (l *carLink) Get(slot int) ([]byte, error) { return l.get(fmt.Sprintf("GET %d", slot)) }
 
-func (l *carLink) GetBoot() ([]byte, error) { return l.get("BOOT GET") }
+// The Extra calls take the car's word for one .qgif beside the states' slots: "BOOT" for
+// the startup screen, "SCREEN <n>" for a picture screen.
+func (l *carLink) GetExtra(what string) ([]byte, error) { return l.get(what + " GET") }
 
 // get sends a command the car answers with OK <len> and <len> raw bytes.
 func (l *carLink) get(cmd string) ([]byte, error) {
@@ -292,19 +296,19 @@ func (l *carLink) get(cmd string) ([]byte, error) {
 
 func (l *carLink) Put(slot int, blob []byte) error { return l.put(fmt.Sprintf("PUT %d", slot), blob) }
 
-func (l *carLink) PutBoot(blob []byte) error { return l.put("BOOT", blob) }
+func (l *carLink) PutExtra(what string, blob []byte) error { return l.put(what, blob) }
 
-func (l *carLink) DelBoot() error {
-	_, err := l.ask("BOOT DEL")
+func (l *carLink) DelExtra(what string) error {
+	_, err := l.ask(what + " DEL")
 	return err
 }
 
-// Boot reports the startup screen on the car; 0 frames = none.
-func (l *carLink) Boot() (frames, size int, err error) {
-	rest, err := l.ask("BOOT")
+// Extra reports the file the car holds for it; 0 frames = none.
+func (l *carLink) Extra(what string) (frames, size int, err error) {
+	rest, err := l.ask(what)
 	if err == nil {
 		if _, err = fmt.Sscanf(rest, "%d %d", &frames, &size); err != nil {
-			err = fmt.Errorf("bad BOOT reply: %.30q", rest)
+			err = fmt.Errorf("bad %s reply: %.30q", what, rest)
 		}
 	}
 	return

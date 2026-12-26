@@ -76,6 +76,11 @@
   #uplabel:hover, #bootpick:hover { border-color: var(--accent); color: var(--accent); }
   #boot { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
   #bootcard { width: 190px; cursor: default; }
+  #screens .card { cursor: default; }
+  #screens .row { justify-content: center; margin: 8px 0 0; }
+  #screens label, #screens button { font-size: 12px; padding: 3px 8px; cursor: pointer; }
+  #screens label { border: 1px dashed var(--edge); border-radius: 6px; color: var(--dim); }
+  #screens label:hover { border-color: var(--accent); color: var(--accent); }
 </style>
 </head>
 <body>
@@ -104,6 +109,10 @@
       <div class="hint" data-i18n="anim.boot_hint"></div>
     </div>
   </div>
+
+  <h2 data-i18n="anim.screens"></h2>
+  <div class="hint" data-i18n="anim.screens_hint" style="margin-bottom:10px"></div>
+  <div class="states" id="screens"></div>
 
   <h2><span data-i18n="anim.library"></span>
     <label id="uplabel"><span data-i18n="anim.add_file"></span><input type="file" id="upfile" accept=".gif,.qgif,.png,.jpg,.jpeg,.svg" hidden></label>
@@ -160,7 +169,8 @@ const STATES = [
 const $ = id => document.getElementById(id);
 let selState = 0;          // state targeted by the next assignment
 let tuneName = null, tuneKind = null;
-let tuneBoot = false;      // the tune panel was opened for the startup screen, not a state
+let tuneBoot = null;       // the tune panel was opened for the startup screen or a picture screen,
+                           // not a state: {label, url, after}
 let panX = 0, panY = 0;    // panel-pixel pan of the zoomed image (drag on the preview)
 let ASSIGN = STATES.map(() => null);   // per state: {name,frames,bytes} the server last pushed
 
@@ -302,7 +312,7 @@ function tuneURL() {
   return '/api/preview?' + p;
 }
 function openTune(name, kind, boot) {
-  tuneName = name; tuneKind = kind; tuneBoot = !!boot;
+  tuneName = name; tuneKind = kind; tuneBoot = boot || null;
   $('apply').style.display = tuneBoot ? 'none' : '';
   $('applyboot').className = tuneBoot ? 'primary' : '';
   $('tname').textContent = name;
@@ -324,7 +334,7 @@ function openTune(name, kind, boot) {
     info += ` — <span class="warn">${tr('anim.already_on',
       { name, states: elsewhere.map(i => STATES[i].name).join(' + ') })}</span>`;
   $('tinfo').innerHTML = info;
-  if (tuneBoot) { $('statepick').textContent = tr('anim.boot'); $('tinfo').textContent = ''; }
+  if (tuneBoot) { $('statepick').textContent = tr(tuneBoot.label); $('tinfo').textContent = ''; }
   $('msg').textContent = ''; $('msg').className = '';
   $('timg').src = tuneURL();
   $('tune').classList.add('open');
@@ -411,7 +421,7 @@ $('apply').onclick = () => sendTuned($('apply'), '/api/assign', { state: selStat
   refreshSlot(selState); poll();
   openTune(tuneName, tuneKind);          // refresh the "now has" line + warning
 });
-$('applyboot').onclick = () => sendTuned($('applyboot'), '/api/boot', {}, refreshBoot);
+$('applyboot').onclick = () => sendTuned($('applyboot'), tuneBoot.url, {}, tuneBoot.after);
 
 // ---------------- startup screen ----------------
 async function refreshBoot() {
@@ -431,13 +441,58 @@ async function refreshBoot() {
 }
 $('bootfile').onchange = async () => {
   const name = await uploadFile($('bootfile'));
-  if (name) openTune(name, name.split('.').pop().toLowerCase(), true);
+  if (name) openTune(name, name.split('.').pop().toLowerCase(),
+                     { label: 'anim.boot', url: '/api/boot', after: refreshBoot });
 };
 $('bootdel').onclick = async () => {
   $('bootdel').disabled = true;
   try { await fetch('/api/boot', { method: 'DELETE' }); } catch {}
   refreshBoot();
 };
+
+// ---------------- picture screens ----------------
+// Index = enum Screen in the firmware's anim.h.
+const SCREENS = ['anim.scr_hold_on', 'anim.scr_hold_off', 'anim.scr_wifi_on', 'anim.scr_wifi_off',
+                 'anim.scr_setup', 'anim.scr_receiving', 'anim.scr_updated'];
+function buildScreens() {
+  $('screens').innerHTML = SCREENS.map((key, i) => `
+    <div class="card">
+      <h3 id="scrname${i}"></h3>
+      <div class="oled" id="scr${i}"></div>
+      <div class="tag" id="scrtag${i}">–</div>
+      <div class="row">
+        <label><span data-i18n="anim.screen_replace"></span><input type="file" id="scrfile${i}" accept=".gif,.qgif,.png,.jpg,.jpeg,.svg" hidden></label>
+        <button id="scrdel${i}" type="button" disabled data-i18n="anim.reset"></button>
+      </div>
+    </div>`).join('');
+  SCREENS.forEach((key, i) => {
+    $('scrname' + i).dataset.i18n = key;   // filled, and refilled on a language change, by i18nApply()
+    $('scrfile' + i).onchange = async () => {
+      const name = await uploadFile($('scrfile' + i));
+      if (name) openTune(name, name.split('.').pop().toLowerCase(),
+                         { label: key, url: '/api/screen?n=' + i, after: () => refreshScreen(i) });
+    };
+    $('scrdel' + i).onclick = async () => {
+      $('scrdel' + i).disabled = true;
+      try { await fetch('/api/screen?n=' + i, { method: 'DELETE' }); } catch {}
+      refreshScreen(i);
+    };
+  });
+}
+async function refreshScreen(i) {
+  let b = null;
+  try { const r = await fetch('/api/screen?n=' + i); if (r.ok) b = await r.json(); } catch {}
+  $('scrtag' + i).textContent = !b ? '–' : b.frames
+    ? tr('anim.frames_kb', { frames: b.frames, kb: (b.bytes / 1024).toFixed(1) })
+    : tr('anim.screen_builtin');
+  $('scrdel' + i).disabled = !(b && b.frames);
+  if (!b) { $('scr' + i).textContent = ''; return; }
+  const img = new Image();
+  img.alt = tr(SCREENS[i]);
+  img.onload = () => { $('scr' + i).textContent = ''; $('scr' + i).appendChild(img); };
+  img.src = `/api/screen/preview?n=${i}&ts=${Date.now()}`;
+}
+async function refreshScreens() { for (let i = 0; i < SCREENS.length; i++) await refreshScreen(i); }
 
 // ---------------- upload ----------------
 // The server has no SVG renderer and the browser does: draw the SVG here, upload a PNG.
@@ -478,14 +533,15 @@ $('upfile').onchange = () => uploadFile($('upfile'));
 
 // ---------------- boot ----------------
 buildCards();
+buildScreens();
 loadAssignments()
   .then(() => loadProfiles())        // also does the first loadLibrary()/refreshSlot()
   .then(() => poll())
-  .then(on => { if (on) { STATES.forEach((_, i) => refreshSlot(i)); refreshBoot(); } });
+  .then(on => { if (on) { STATES.forEach((_, i) => refreshSlot(i)); refreshBoot(); refreshScreens(); } });
 setInterval(async () => {
   const wasOff = !$('dot').classList.contains('on');
   const on = await poll();
-  if (on && wasOff) { STATES.forEach((_, i) => refreshSlot(i)); refreshBoot(); }   // car just appeared
+  if (on && wasOff) { STATES.forEach((_, i) => refreshSlot(i)); refreshBoot(); refreshScreens(); }   // car just appeared
 }, 5000);
 </script>
 </body>
