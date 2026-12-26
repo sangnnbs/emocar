@@ -132,6 +132,8 @@
 #define ANIM_MAX_FRAMES 150             // upload limit: 4 slots + the tmp file fit the 896 KB LittleFS
 #define BOOT_ANIM_PATH  "/boot.qgif"    // the startup screen, pushed over USB (BOOT); none = blank panel
 #define BOOT_MAX_FRAMES 30              // ...small, so it fits beside four full slots and the tmp file
+#define SCREEN_PATH_FMT "/scr%d.qgif"   // a picture screen pushed over USB (SCREEN); none = the built-in
+#define SCREEN_MAX_FRAMES 7             // ...two 4 KB flash blocks each, for the same reason
 #define ANIM_MAX_BYTES  (11UL + 2 * ANIM_MAX_FRAMES + (uint32_t)DISP_FRAME_BYTES * ANIM_MAX_FRAMES)
 #define SER_IO_TIMEOUT_MS 3000          // per-byte deadline during a transfer
 #define CMD_LINE_MAX      960           // longest command line accepted (CFG SET of every field)

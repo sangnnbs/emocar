@@ -14,6 +14,10 @@
 //                      ERR <why> for anything but 1-15 of a-z 0-9 -
 //   WIFI            -> OK off|setup|joining|online
 //   WIFI ON|OFF     -> the same, after switching the radio (what the touch pad's hold does)
+//   BOOT            -> OK <frames> <bytes>: the startup screen, 0 0 = none
+//   BOOT <len> | GET | DEL  -> as PUT / as GET / OK, for the startup screen
+//   SCREEN <n> [<len> | GET | DEL]  -> the same four for picture screen n (enum Screen in
+//                      anim.h); none = the built-in, which GET then sends
 // A line longer than CMD_LINE_MAX is answered ERR and ignored, never cut short.
 // Replies start with OK / ERR / READY / ACK; any other line is telemetry or a debug log.
 // A PUT blocks the loop for the transfer. The same slots take uploads over WiFi (net.cpp).

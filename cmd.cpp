@@ -42,27 +42,38 @@ static void handleStatus() {
   Serial.setTxTimeoutMs(0);
 }
 
-// slot < 0 = the startup screen.
-static void handleGetAnim(int slot) {
+// What a GET or PUT is for: a state's slot (>= 0), the startup screen, or picture screen n.
+#define TGT_BOOT      (-1)
+#define TGT_SCREEN(n) (-2 - (n))
+static int screenOf(int tgt) { return -2 - tgt; }
+
+// A picture screen nobody replaced answers with its built-in: the server shows what the car shows.
+static void handleGetAnim(int tgt) {
   uint16_t frames; uint32_t bytes;
   char path[24] = BOOT_ANIM_PATH;
-  if (slot >= 0) animSlotPath(slot, path, sizeof path);
+  bool have;
+  if (tgt >= 0) { animSlotPath(tgt, path, sizeof path); have = animSlotInfo(tgt, frames, bytes); }
+  else if (tgt == TGT_BOOT) have = animBootInfo(frames, bytes);
+  else { animScreenPath(screenOf(tgt), path, sizeof path); have = animScreenInfo(screenOf(tgt), frames, bytes); }
   File f;
-  if (!(slot < 0 ? animBootInfo(frames, bytes) : animSlotInfo(slot, frames, bytes)) ||
-      !(f = LittleFS.open(path, "r"))) {
-    replyErr(slot < 0 ? "no startup screen" : "placeholder in use");
+  if (have) f = LittleFS.open(path, "r");
+  const uint8_t *pm = nullptr; uint32_t pmLen = 0;
+  if (!f && tgt <= TGT_SCREEN(0)) animScreenBuiltin(screenOf(tgt), pm, pmLen);
+  if (!f && !pm) {
+    replyErr(tgt == TGT_BOOT ? "no startup screen" : "placeholder in use");
     return;
   }
   // The TX timeout is 0 so telemetry never stalls the loop, but that drops bytes on a
   // payload this size.
   Serial.setTxTimeoutMs(SER_IO_TIMEOUT_MS);
-  Serial.printf("OK %lu\n", (unsigned long)f.size());
+  Serial.printf("OK %lu\n", (unsigned long)(f ? f.size() : pmLen));
   uint8_t buf[512];
   int n;
-  while ((n = f.read(buf, sizeof buf)) > 0) Serial.write(buf, n);
+  if (!f) Serial.write(pm, pmLen);
+  else while ((n = f.read(buf, sizeof buf)) > 0) Serial.write(buf, n);
   Serial.flush();
   Serial.setTxTimeoutMs(0);
-  f.close();
+  if (f) f.close();
 }
 
 // Receive into ANIM_TMP_PATH. Returns false with `err` filled on failure.
@@ -100,13 +111,12 @@ static bool receivePayload(long payloadLen, char *err, size_t errLen) {
   return true;
 }
 
-// slot < 0 = the startup screen.
-static void handlePutAnim(int slot, long payloadLen) {
+static void handlePutAnim(int tgt, long payloadLen) {
   if (payloadLen < 0 || !animUploadLenOk(payloadLen)) {
     replyErr("bad length");
     return;
   }
-  animMessage("UPDATING", "receiving anim", slot < 0 ? "startup" : carStateName((CarState)slot));
+  animScreen(SCR_RECEIVING);
 
   char err[96];
   QgifInfo info;
@@ -115,8 +125,9 @@ static void handlePutAnim(int slot, long payloadLen) {
     replyErr(err);
     return;
   }
-  if (!(slot < 0 ? animBootCommitTmp(payloadLen, info, err, sizeof err)
-                 : animCommitTmp(slot, payloadLen, info, err, sizeof err))) {
+  if (!(tgt >= 0 ? animCommitTmp(tgt, payloadLen, info, err, sizeof err)
+        : tgt == TGT_BOOT ? animBootCommitTmp(payloadLen, info, err, sizeof err)
+        : animScreenCommitTmp(screenOf(tgt), payloadLen, info, err, sizeof err))) {
     replyErr(err);
     return;
   }
@@ -124,22 +135,35 @@ static void handlePutAnim(int slot, long payloadLen) {
 }
 
 // BOOT -> OK <frames> <bytes> (0 0 = none) · BOOT DEL -> OK · BOOT <len> -> as PUT ·
-// BOOT GET -> as GET.
-// USB only: the startup screen is the dev's, the Page has no say in it.
-static void handleBoot(const char *args) {
+// BOOT GET -> as GET. SCREEN <n> takes the same four for picture screen n, where none
+// means the built-in: GET then sends that, and a PUT or DEL shows the screen as it now is.
+// USB only: these are the dev's, the Page has no say in them.
+static void handleExtra(const char *args, int tgt) {
+  bool boot = tgt == TGT_BOOT;
   if (!*args) {
     uint16_t frames = 0; uint32_t bytes = 0;
-    if (!animBootInfo(frames, bytes)) bytes = 0;
+    if (!(boot ? animBootInfo(frames, bytes) : animScreenInfo(screenOf(tgt), frames, bytes))) frames = bytes = 0;
     Serial.printf("OK %u %lu\n", frames, (unsigned long)bytes);
     return;
   }
-  if (!strcmp(args, "GET")) { handleGetAnim(-1); return; }
+  if (!strcmp(args, "GET")) { handleGetAnim(tgt); return; }
   char *end;
   long len = strtol(args, &end, 10);
-  if (!strcmp(args, "DEL")) { animBootRemove(); Serial.printf("OK\n"); }
-  else if (*end) { replyErr("BOOT takes nothing, GET, DEL or a length"); return; }
-  else handlePutAnim(-1, len);
-  animShow(motionGet().state);         // leave the UPDATING screen, or the removed one
+  if (!strcmp(args, "DEL")) {
+    if (boot) animBootRemove(); else animScreenRemove(screenOf(tgt));
+    Serial.printf("OK\n");
+  }
+  else if (*end) { replyErr("takes nothing, GET, DEL or a length"); return; }
+  else handlePutAnim(tgt, len);
+  if (boot) animShow(motionGet().state);         // leave the receiving screen, or the removed one
+  else netShowScreen((Screen)screenOf(tgt));
+}
+
+static void handleScreen(const char *args) {
+  char *rest;
+  long n = strtol(args, &rest, 10);
+  if (rest == args || n < 0 || n >= SCREEN_COUNT || (*rest && *rest != ' ')) { replyErr("bad screen"); return; }
+  handleExtra(rest + (*rest ? 1 : 0), TGT_SCREEN(n));
 }
 
 static void handleCfg(char *args) {
@@ -177,7 +201,11 @@ static void handleLine(char *line) {
     return;
   }
   if (!strncmp(line, "BOOT", 4) && (line[4] == 0 || line[4] == ' ')) {
-    handleBoot(line + (line[4] ? 5 : 4));
+    handleExtra(line + (line[4] ? 5 : 4), TGT_BOOT);
+    return;
+  }
+  if (!strncmp(line, "SCREEN", 6) && (line[6] == 0 || line[6] == ' ')) {
+    handleScreen(line + (line[6] ? 7 : 6));
     return;
   }
   if (!strncmp(line, "CFG", 3) && (line[3] == 0 || line[3] == ' ')) {
@@ -202,7 +230,7 @@ static void handleLine(char *line) {
     handleGetAnim(slot);
   } else if (fields == 3 && !strcmp(verb, "PUT")) {
     handlePutAnim(slot, len);
-    animShow(motionGet().state);       // leave the UPDATING screen
+    animShow(motionGet().state);       // leave the receiving screen
   } else {
     replyErr("unknown command");
   }

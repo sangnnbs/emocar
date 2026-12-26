@@ -7,6 +7,7 @@
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
+#include "anim.h"
 
 void netBegin();              // name, routes, and the radio if this boot keeps it on
 void netTick(uint32_t now);   // call every loop: web server, join progress, message timeout
@@ -20,6 +21,7 @@ bool netForget();             // clear the saved WiFi and open the setup hotspot
 void netShowInfo();           // name, address and firmware on the OLED for WIFI_IP_SHOW_MS
 // A message the face replaces after WIFI_IP_SHOW_MS.
 void netShowMsg(const char *l1, const char *l2 = "", const char *l3 = "");
+void netShowScreen(Screen s);   // ...and a picture screen (anim.h), for as long
 
 // The car's name: its hotspot and its <name>.local address. emocar-xxxx from the chip ID
 // until one is saved. A new name is saved, then the car restarts into it a second later.
