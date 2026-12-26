@@ -54,8 +54,9 @@ the hold cue for WiFi on and for WiFi off, WiFi on, WiFi off, the setup hotspot,
 arriving, and firmware accepted. PLANS.md — H has the table.
 
 - **The picture is `/scr<N>.qgif` when one was pushed, else the built-in** from
-  `screen_data.h` (PROGMEM, drawn by `mkscreens.py`: a still each, a four-frame loop for
-  the two hold cues). So a car that was
+  `screen_data.h` (PROGMEM: a still each, a four-frame loop for the two hold cues).
+  `utils/tools/mkscreens.go` packs it from the PNGs in `utils/tools/screens/`, one per
+  frame, drawn as the panel shows them; to change a picture, edit its PNG and run it. So a car that was
   only updated shows pictures, and removing a pushed one goes back to the built-in.
 - **Pushed over USB only**, with `SCREEN <n>` (cmd.h), from a card on the Go server's page.
   It is the startup screen's path with an index: same temp file, same checks. `SCREEN <n>
@@ -72,7 +73,7 @@ arriving, and firmware accepted. PLANS.md — H has the table.
   follows, so the motion is what says "not yet". With the hold set to another action on
   `/configs`, the `HOLD` text stays, since it names the action.
 - Index order is append-only, like the states: a pushed file keeps its meaning by number.
-  anim.h, `mkscreens.py`, the server's `numScreens` and the page's `SCREENS` list share it.
+  anim.h, `utils/tools/mkscreens.go`, the server's `numScreens` and the page's `SCREENS` list share it.
 
 ## Boot, serial and debug log
 
